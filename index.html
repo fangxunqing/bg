@@ -1,0 +1,2679 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>华润电力广州公司综合能源集控中心</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700&family=Noto+Sans+SC:wght@300;400;500;700&display=swap');
+        
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        
+        html, body { width: 100%; height: 100%; overflow: hidden; }
+        
+        body {
+            font-family: 'Noto Sans SC', sans-serif;
+            background: linear-gradient(135deg, #0a1628 0%, #0d2137 50%, #0a1628 100%);
+            color: #fff;
+        }
+        
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-image: 
+                linear-gradient(rgba(0, 200, 255, 0.03) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 200, 255, 0.03) 1px, transparent 1px);
+            background-size: 50px 50px;
+            pointer-events: none;
+            z-index: 0;
+        }
+        
+        .digital-font { font-family: 'Orbitron', monospace; }
+        
+        .glow-border {
+            border: 1px solid rgba(0, 200, 255, 0.3);
+            box-shadow: 0 0 15px rgba(0, 200, 255, 0.2), inset 0 0 15px rgba(0, 200, 255, 0.05);
+            background: rgba(10, 30, 60, 0.6);
+            backdrop-filter: blur(10px);
+        }
+        
+        .title-bar {
+            background: linear-gradient(90deg, transparent, rgba(255, 107, 53, 0.15), rgba(0, 102, 204, 0.2), transparent);
+            border-bottom: 1px solid rgba(255, 107, 53, 0.4);
+        }
+        
+        .kpi-card {
+            background: linear-gradient(180deg, rgba(0, 100, 150, 0.3) 0%, rgba(0, 50, 100, 0.2) 100%);
+            border: 1px solid rgba(0, 200, 255, 0.2);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .kpi-card::after {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; height: 2px;
+            background: linear-gradient(90deg, #FF6B35, #FFB800);
+        }
+        
+        .btn-time {
+            transition: all 0.3s ease;
+            background: rgba(0, 100, 150, 0.3);
+            border: 1px solid rgba(0, 200, 255, 0.3);
+        }
+        
+        .btn-time:hover, .btn-time.active {
+            background: rgba(0, 200, 255, 0.3);
+            border-color: #00c8ff;
+            box-shadow: 0 0 10px rgba(0, 200, 255, 0.5);
+        }
+        
+        .corner-decoration {
+            position: absolute;
+            width: 20px; height: 20px;
+            border-color: #00c8ff;
+        }
+        
+        .corner-tl { top: 0; left: 0; border-top: 2px solid; border-left: 2px solid; }
+        .corner-tr { top: 0; right: 0; border-top: 2px solid; border-right: 2px solid; }
+        .corner-bl { bottom: 0; left: 0; border-bottom: 2px solid; border-left: 2px solid; }
+        .corner-br { bottom: 0; right: 0; border-bottom: 2px solid; border-right: 2px solid; }
+        
+        .page-content { animation: fadeIn 0.5s ease-out; }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .tab-btn {
+            transition: all 0.3s ease;
+            border-bottom: 3px solid transparent;
+        }
+        
+        .tab-btn:hover, .tab-btn.active {
+            color: #FF6B35;
+            border-bottom-color: #FF6B35;
+            background: rgba(255, 107, 53, 0.1);
+        }
+        
+        ::-webkit-scrollbar { width: 4px; }
+        ::-webkit-scrollbar-track { background: rgba(0, 50, 100, 0.2); }
+        ::-webkit-scrollbar-thumb { background: rgba(0, 200, 255, 0.5); border-radius: 2px; }
+        
+        .table-row:hover { background: rgba(0, 200, 255, 0.1); }
+        
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            z-index: 50;
+            background: rgba(10, 22, 40, 0.95);
+            backdrop-filter: blur(10px);
+            border-top: 1px solid rgba(0, 200, 255, 0.3);
+        }
+        
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 8px 4px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            min-width: 60px;
+            color: #00c8ff;
+        }
+        
+        .nav-item:hover, .nav-item.active {
+            color: #FF6B35;
+        }
+        
+        .nav-item i { font-size: 18px; transition: all 0.3s ease; }
+        .nav-item span { font-size: 10px; margin-top: 2px; white-space: nowrap; }
+        
+        .status-dot {
+            width: 8px; height: 8px; border-radius: 50%;
+            animation: statusPulse 1.5s ease-in-out infinite;
+        }
+        
+        .status-dot.online { background: #00ffc8; box-shadow: 0 0 10px #00ffc8; }
+        .status-dot.warning { background: #FFB800; box-shadow: 0 0 10px #FFB800; }
+        .status-dot.offline { background: #ef4444; box-shadow: 0 0 10px #ef4444; }
+        
+        @keyframes statusPulse {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.6; transform: scale(0.8); }
+        }
+        
+        .region-select {
+            background: rgba(0, 100, 150, 0.3);
+            border: 1px solid rgba(0, 200, 255, 0.3);
+            color: #00c8ff;
+            padding: 4px 12px;
+            border-radius: 4px;
+            font-size: 12px;
+            cursor: pointer;
+            outline: none;
+        }
+        
+        .region-select:hover, .region-select:focus {
+            border-color: #00c8ff;
+            box-shadow: 0 0 10px rgba(0, 200, 255, 0.3);
+        }
+        
+        .region-select option { background: #0a1628; color: #fff; }
+        
+        .map-popup-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 100;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .map-popup-overlay.show { display: flex; }
+        
+        .map-popup {
+            background: linear-gradient(135deg, rgba(10, 30, 60, 0.95), rgba(18, 35, 64, 0.98));
+            border: 1px solid rgba(0, 200, 255, 0.5);
+            border-radius: 12px;
+            padding: 24px;
+            min-width: 380px;
+            max-width: 480px;
+            box-shadow: 0 0 30px rgba(0, 200, 255, 0.3), 0 0 60px rgba(0, 200, 255, 0.1);
+            position: relative;
+            animation: popupIn 0.3s ease-out;
+        }
+        
+        @keyframes popupIn {
+            from { opacity: 0; transform: scale(0.9) translateY(20px); }
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        
+        .map-popup .popup-close {
+            position: absolute;
+            top: 12px; right: 16px;
+            cursor: pointer;
+            color: #00c8ff;
+            font-size: 18px;
+            transition: color 0.2s;
+        }
+        
+        .map-popup .popup-close:hover { color: #FF6B35; }
+        
+        .map-popup .popup-title {
+            font-size: 18px;
+            font-weight: bold;
+            color: #FF6B35;
+            margin-bottom: 16px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid rgba(0, 200, 255, 0.3);
+        }
+        
+        .map-popup .popup-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 6px 0;
+            border-bottom: 1px solid rgba(0, 200, 255, 0.1);
+        }
+        
+        .map-popup .popup-row:last-child { border-bottom: none; }
+        .map-popup .popup-label { color: #9ca3af; font-size: 13px; }
+        .map-popup .popup-value { color: #00c8ff; font-size: 14px; font-family: 'Orbitron', monospace; }
+        .map-popup .popup-value.orange { color: #FF6B35; }
+        .map-popup .popup-value.green { color: #2ED573; }
+        .map-popup .popup-value.yellow { color: #FFB800; }
+        .map-popup .popup-value.blue { color: #00B4FF; }
+        
+        .map-popup .popup-section {
+            margin-top: 12px;
+            padding-top: 10px;
+            border-top: 1px solid rgba(0, 200, 255, 0.2);
+        }
+        
+        .map-popup .popup-section-title {
+            font-size: 13px;
+            color: #00c8ff;
+            margin-bottom: 8px;
+        }
+        
+        .map-popup .popup-tag {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            margin: 2px 4px 2px 0;
+        }
+        
+        .map-popup .popup-tag.running { background: rgba(46, 213, 115, 0.2); color: #2ED573; border: 1px solid rgba(46, 213, 115, 0.3); }
+        .map-popup .popup-tag.building { background: rgba(0, 180, 255, 0.2); color: #00B4FF; border: 1px solid rgba(0, 180, 255, 0.3); }
+        .map-popup .popup-tag.planned { background: rgba(255, 184, 0, 0.2); color: #FFB800; border: 1px solid rgba(255, 184, 0, 0.3); }
+        
+        .progress-bar {
+            background: linear-gradient(90deg, #FF6B35, #FFB800);
+            box-shadow: 0 0 10px rgba(255, 107, 53, 0.5);
+        }
+        
+        .scan-line { position: relative; overflow: hidden; }
+        
+        .scan-line::before {
+            content: '';
+            position: absolute;
+            top: 0; left: -100%; width: 100%; height: 2px;
+            background: linear-gradient(90deg, transparent, rgba(0, 200, 255, 0.8), transparent);
+            animation: scan 3s linear infinite;
+        }
+        
+        @keyframes scan {
+            0% { left: -100%; }
+            100% { left: 100%; }
+        }
+        
+        .number-animate { transition: all 0.5s ease-out; }
+        
+        @media (max-width: 768px) {
+            .desktop-only { display: none !important; }
+            body { padding-bottom: 60px !important; }
+            footer { display: none !important; }
+            .grid-cols-4 { grid-template-columns: repeat(2, 1fr) !important; }
+            .grid-cols-3 { grid-template-columns: repeat(1, 1fr) !important; }
+            .grid-cols-2 { grid-template-columns: repeat(1, 1fr) !important; }
+            .bottom-nav { display: flex !important; }
+            .nav-item { min-width: 50px; padding: 6px 2px; }
+            .nav-item i { font-size: 16px; }
+            .nav-item span { font-size: 9px; }
+        }
+        
+        @media (min-width: 769px) {
+            .bottom-nav { display: flex !important; }
+        }
+        
+        .main-container {
+            height: calc(100vh - 120px);
+            overflow-y: auto;
+            padding: 0 12px 12px 12px;
+        }
+    </style>
+</head>
+<body class="text-white">
+    <div class="min-h-screen p-3 relative" style="z-index: 1;">
+        <!-- 顶部标题栏 -->
+        <header class="glow-border rounded-lg mb-3 relative">
+            <div class="corner-decoration corner-tl"></div>
+            <div class="corner-decoration corner-tr"></div>
+            <div class="corner-decoration corner-bl"></div>
+            <div class="corner-decoration corner-br"></div>
+            <div class="title-bar py-3 px-4">
+                <div class="flex items-center justify-between">
+                    <!-- 左侧：Logo + 公司名称 + 区域选择 -->
+                    <div class="flex items-center space-x-4">
+                        <!-- 华润电力Logo -->
+                        <div class="flex items-center">
+                            <img src="cr_logo.svg" alt="华润电力" class="h-10 w-auto mr-3" onerror="this.style.display='none';this.nextElementSibling.style.display='flex'">
+                            <div class="hidden w-10 h-10 bg-gradient-to-br from-red-600 to-red-800 rounded-lg flex items-center justify-center mr-3 border border-red-400/30">
+                                <span class="text-white font-bold text-sm">CR</span>
+                            </div>
+                            <div>
+                                <div class="text-sm font-bold text-white tracking-wide">华润电力广州公司</div>
+                                <div class="text-xs text-cyan-400 tracking-widest">CR POWER GUANGZHOU</div>
+                            </div>
+                        </div>
+                        
+                        <!-- 分隔线 -->
+                        <div class="h-8 w-px bg-cyan-500/30"></div>
+                        
+                        <!-- 区域选择 -->
+                        <div class="flex items-center space-x-2">
+                            <span class="text-xs text-cyan-300">区域：</span>
+                            <select id="region-select" class="region-select" onchange="filterByRegion(this.value)">
+                                <option value="all">全区域</option>
+                                <option value="guangzhou">广州</option>
+                                <option value="dongguan">东莞</option>
+                                <option value="yangjiang">阳江</option>
+                                <option value="zhuhai">珠海</option>
+                                <option value="foshan">佛山</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <!-- 中间：标题 -->
+                    <div class="text-center desktop-only">
+                        <h1 class="text-xl font-bold bg-gradient-to-r from-orange-400 via-orange-500 to-yellow-500 bg-clip-text text-transparent">
+                            综合能源集控中心
+                        </h1>
+                        <div class="text-xs text-cyan-400/60 mt-0.5">Integrated Energy Control Center</div>
+                    </div>
+                    <h1 class="text-base font-bold bg-gradient-to-r from-orange-400 via-orange-500 to-yellow-500 bg-clip-text text-transparent mobile-only">
+                        集控中心
+                    </h1>
+                    
+                    <!-- 右侧：时间 + 全屏 -->
+                    <div class="flex items-center space-x-3">
+                        <div class="text-right desktop-only">
+                            <div id="current-date" class="text-xs text-cyan-300"></div>
+                            <div id="current-time" class="digital-font text-lg text-cyan-400"></div>
+                        </div>
+                        <button onclick="toggleFullscreen()" class="p-2 hover:bg-cyan-500/20 rounded transition-colors desktop-only" title="全屏">
+                            <i class="fa fa-expand text-cyan-400"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+        
+        <!-- 时间维度切换 -->
+        <div class="flex items-center justify-between mb-3 desktop-only px-1">
+            <div class="flex items-center space-x-3">
+                <span class="text-sm text-cyan-300"><i class="fa fa-calendar mr-1"></i>时间维度：</span>
+                <button class="btn-time active px-3 py-1 rounded text-sm" data-time="day" onclick="switchTime('day')">
+                    <i class="fa fa-sun-o mr-1"></i>日
+                </button>
+                <button class="btn-time px-3 py-1 rounded text-sm" data-time="month" onclick="switchTime('month')">
+                    <i class="fa fa-calendar-o mr-1"></i>月
+                </button>
+                <button class="btn-time px-3 py-1 rounded text-sm" data-time="year" onclick="switchTime('year')">
+                    <i class="fa fa-calendar-check-o mr-1"></i>年
+                </button>
+            </div>
+            <div class="flex items-center space-x-4 text-sm text-cyan-400">
+                <span><i class="fa fa-refresh mr-1"></i>数据实时更新</span>
+                <span><i class="fa fa-info-circle mr-1"></i>按Esc退出全屏</span>
+            </div>
+        </div>
+
+        <!-- 主内容区 -->
+        <div class="main-container">
+            <!-- ==================== 首页 ==================== -->
+            <div id="page-home" class="page-content">
+                <div style="display: grid; grid-template-columns: 26% 48% 26%; gap: 12px; height: 100%;">
+                    <!-- 左栏 -->
+                    <div class="flex flex-col gap-3 overflow-hidden">
+                        <!-- 发电量 -->
+                        <div class="glow-border rounded-lg p-3 flex-1">
+                            <div class="text-sm font-medium text-cyan-400 mb-2 flex items-center">
+                                <i class="fa fa-bolt mr-2"></i>发电量 <span class="text-xs text-cyan-400/60 ml-2" id="gen-time-label">(日)</span>
+                            </div>
+                            <div class="space-y-2">
+                                <div class="kpi-card rounded-lg p-2">
+                                    <div class="flex justify-between items-center">
+                                        <span class="text-xs text-gray-400" id="gen-current-label">日发电量</span>
+                                        <span class="text-xs text-green-400"><i class="fa fa-arrow-up mr-1"></i>3.2%</span>
+                                    </div>
+                                    <div class="digital-font text-xl text-cyan-400 mt-1"><span id="gen-day-total">5,460</span><span class="text-xs ml-1">万kWh</span></div>
+                                    <div class="text-xs text-gray-500 mt-1" id="gen-breakdown">
+                                        <span class="text-orange-400">煤电2,449(44.85%)</span>
+                                        <span class="text-blue-400">燃机2,786.80(51.04%)</span>
+                                        <span class="text-yellow-400">光伏224.20(4.1%)</span>
+                                    </div>
+                                    <div class="mt-2 grid grid-cols-3 gap-1 text-center text-xs">
+                                        <div class="bg-orange-500/10 rounded p-1">
+                                            <div class="text-orange-400 digital-font" id="gen-coal-val">2,449</div>
+                                            <div class="text-gray-500">煤电万kWh</div>
+                                        </div>
+                                        <div class="bg-blue-500/10 rounded p-1">
+                                            <div class="text-blue-400 digital-font" id="gen-gas-val">2,786.8</div>
+                                            <div class="text-gray-500">燃机万kWh</div>
+                                        </div>
+                                        <div class="bg-yellow-500/10 rounded p-1">
+                                            <div class="text-yellow-400 digital-font" id="gen-solar-val">224.2</div>
+                                            <div class="text-gray-500">光伏万kWh</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="kpi-card rounded-lg p-2">
+                                    <div class="flex justify-between items-center">
+                                        <span class="text-xs text-gray-400" id="gen-period-label">月发电量</span>
+                                        <span class="text-xs text-cyan-400">累计</span>
+                                    </div>
+                                    <div class="digital-font text-xl text-cyan-400 mt-1"><span id="gen-month-total">24,250.3</span><span class="text-xs ml-1">万kWh</span></div>
+                                </div>
+                                <div class="kpi-card rounded-lg p-2">
+                                    <div class="flex justify-between items-center">
+                                        <span class="text-xs text-gray-400">年发电量</span>
+                                        <span class="text-xs text-cyan-400">累计</span>
+                                    </div>
+                                    <div class="digital-font text-xl text-cyan-400 mt-1"><span id="gen-year-total">1,039,592</span><span class="text-xs ml-1">万kWh</span></div>
+                                </div>
+                                <div class="kpi-card rounded-lg p-2">
+                                    <div class="flex justify-between items-center">
+                                        <span class="text-xs text-gray-400">年计划完成率</span>
+                                        <span class="text-xs text-orange-400" id="year-progress-text">25.3%</span>
+                                    </div>
+                                    <div class="w-full bg-gray-700 rounded-full h-2 mt-1">
+                                        <div class="progress-bar h-2 rounded-full" id="year-progress-bar" style="width: 25.3%"></div>
+                                    </div>
+                                    <div class="flex justify-between text-xs text-gray-500 mt-1">
+                                        <span>计划: 410万kWh</span>
+                                        <span id="year-progress-remain">剩余: 304.7万kWh</span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div id="chart-gen-region" class="mt-2" style="height: 100px;"></div>
+                        </div>
+                        
+                        <!-- 供热量 -->
+                        <div class="glow-border rounded-lg p-3">
+                            <div class="text-sm font-medium text-cyan-400 mb-2 flex items-center">
+                                <i class="fa fa-thermometer-half mr-2"></i>供热量 <span class="text-xs text-cyan-400/60 ml-2" id="heat-time-label">(日)</span>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <div class="kpi-card rounded-lg p-2 text-center">
+                                    <div class="text-xs text-gray-400">日供热量</div>
+                                    <div class="digital-font text-lg text-cyan-400">5.20<span class="text-xs">万吉焦</span></div>
+                                    <div class="text-xs text-green-400 mt-1"><i class="fa fa-arrow-up"></i>2.1%</div>
+                                </div>
+                                <div class="kpi-card rounded-lg p-2 text-center">
+                                    <div class="text-xs text-gray-400">月供热量</div>
+                                    <div class="digital-font text-lg text-cyan-400">156<span class="text-xs">万吉焦</span></div>
+                                    <div class="text-xs text-gray-500 mt-1">累计</div>
+                                </div>
+                            </div>
+                            <div class="mt-2">
+                                <div class="flex justify-between text-xs text-gray-400 mb-1">
+                                    <span>年计划完成率</span>
+                                    <span class="text-orange-400">32%</span>
+                                </div>
+                                <div class="w-full bg-gray-700 rounded-full h-2">
+                                    <div class="progress-bar h-2 rounded-full" style="width: 32%"></div>
+                                </div>
+                                <div class="flex justify-between text-xs text-gray-500 mt-1">
+                                    <span>热用户: 51家</span>
+                                    <span>管网: 47km</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- 能耗指标 -->
+                        <div class="glow-border rounded-lg p-3">
+                            <div class="text-sm font-medium text-cyan-400 mb-2 flex items-center">
+                                <i class="fa fa-tachometer mr-2"></i>能耗指标
+                            </div>
+                            <div class="grid grid-cols-3 gap-2 text-center">
+                                <div class="kpi-card rounded-lg p-2">
+                                    <div class="text-xs text-gray-400">供电煤耗</div>
+                                    <div class="digital-font text-lg text-orange-400">297.3</div>
+                                    <div class="text-xs text-gray-500">g/kWh</div>
+                                    <div class="text-xs text-green-400"><i class="fa fa-arrow-down"></i>1.2%</div>
+                                </div>
+                                <div class="kpi-card rounded-lg p-2">
+                                    <div class="text-xs text-gray-400">厂用电率</div>
+                                    <div class="digital-font text-lg text-blue-400">5.8%</div>
+                                    <div class="text-xs text-gray-500">同比</div>
+                                    <div class="text-xs text-green-400"><i class="fa fa-arrow-down"></i>0.3%</div>
+                                </div>
+                                <div class="kpi-card rounded-lg p-2">
+                                    <div class="text-xs text-gray-400">综合效率</div>
+                                    <div class="digital-font text-lg text-green-400">41.2%</div>
+                                    <div class="text-xs text-gray-500">同比</div>
+                                    <div class="text-xs text-green-400"><i class="fa fa-arrow-up"></i>0.5%</div>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-2 mt-2 text-center">
+                                <div class="kpi-card rounded-lg p-2">
+                                    <div class="text-xs text-gray-400">SO₂排放</div>
+                                    <div class="digital-font text-lg text-green-400">35</div>
+                                    <div class="text-xs text-gray-500">mg/m³</div>
+                                </div>
+                                <div class="kpi-card rounded-lg p-2">
+                                    <div class="text-xs text-gray-400">NOx排放</div>
+                                    <div class="digital-font text-lg text-green-400">40</div>
+                                    <div class="text-xs text-gray-500">mg/m³</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 中栏 -->
+                    <div class="flex flex-col gap-3 overflow-hidden">
+                        <!-- 地图区域 -->
+                        <div class="glow-border rounded-lg p-3 flex-1">
+                            <div class="text-sm font-medium text-cyan-400 mb-2 flex items-center justify-between">
+                                <span><i class="fa fa-map-marker mr-2"></i>粤港澳大湾区业务布局</span>
+                                <span class="text-xs text-cyan-400/60">点击城市查看详情</span>
+                            </div>
+                            <div id="chart-map" style="height: calc(100% - 30px);"></div>
+                        </div>
+                        
+                        <!-- 实时功率曲线 -->
+                        <div class="glow-border rounded-lg p-3">
+                            <div class="text-sm font-medium text-cyan-400 mb-2 flex items-center justify-between">
+                                <span><i class="fa fa-line-chart mr-2"></i>功率曲线(<span id="power-curve-label">24h</span>)</span>
+                                <span class="text-xs text-green-400"><i class="fa fa-circle mr-1" style="font-size:6px"></i>实时</span>
+                            </div>
+                            <div id="chart-realtime-power" style="height: 120px;"></div>
+                        </div>
+                        
+                        <!-- KPI汇总行 -->
+                        <div class="grid grid-cols-5 gap-2">
+                            <div class="kpi-card rounded-lg p-2 text-center">
+                                <div class="text-xs text-gray-400">总装机</div>
+                                <div class="digital-font text-base text-cyan-400"><span id="kpi-capacity">75.5</span><span class="text-xs">万kW</span></div>
+                                <div class="text-xs text-gray-500">火电70.2/新能5.3</div>
+                            </div>
+                            <div class="kpi-card rounded-lg p-2 text-center">
+                                <div class="text-xs text-gray-400">实时功率</div>
+                                <div class="digital-font text-base text-green-400"><span id="kpi-realtime">42.8</span><span class="text-xs">万kW</span></div>
+                                <div class="text-xs text-gray-500">负荷率56.7%</div>
+                            </div>
+                            <div class="kpi-card rounded-lg p-2 text-center">
+                                <div class="text-xs text-gray-400">日发电</div>
+                                <div class="digital-font text-base text-yellow-400"><span id="kpi-daily">1,024</span><span class="text-xs">万kWh</span></div>
+                                <div class="text-xs text-gray-500">同比+5.2%</div>
+                            </div>
+                            <div class="kpi-card rounded-lg p-2 text-center">
+                                <div class="text-xs text-gray-400">总资产</div>
+                                <div class="digital-font text-base text-purple-400"><span id="kpi-assets">32.15</span><span class="text-xs">亿元</span></div>
+                                <div class="text-xs text-gray-500">ROE 8.13%</div>
+                            </div>
+                            <div class="kpi-card rounded-lg p-2 text-center">
+                                <div class="text-xs text-gray-400">新能源占比</div>
+                                <div class="digital-font text-base text-green-400">8.35%</div>
+                                <div class="text-xs text-gray-500">目标15%</div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- 右栏 -->
+                    <div class="flex flex-col gap-3 overflow-hidden">
+                        <!-- 装机容量构成 -->
+                        <div class="glow-border rounded-lg p-3">
+                            <div class="text-sm font-medium text-cyan-400 mb-2 flex items-center">
+                                <i class="fa fa-pie-chart mr-2"></i>装机容量构成
+                            </div>
+                            <div id="chart-capacity" style="height: 120px;"></div>
+                            <div class="grid grid-cols-3 gap-1 mt-2 text-center text-xs" id="capacity-legend">
+                                <div><span class="text-orange-400">■</span> <span id="cap-coal-label">煤电60万kW</span><br><span class="text-gray-500" id="cap-coal-pct">79.5%</span></div>
+                                <div><span class="text-blue-400">■</span> <span id="cap-gas-label">燃机10.2万kW</span><br><span class="text-gray-500" id="cap-gas-pct">13.5%</span></div>
+                                <div><span class="text-yellow-400">■</span> <span id="cap-solar-label">光伏5.3万kW</span><br><span class="text-gray-500" id="cap-solar-pct">7.0%</span></div>
+                            </div>
+                            <div class="mt-2 text-xs text-gray-500 text-center">
+                                清洁能源占比: <span class="text-green-400">20.5%</span> | 目标: <span class="text-cyan-400">30%</span>
+                            </div>
+                        </div>
+                        
+                        <!-- 资产分布 -->
+                        <div class="glow-border rounded-lg p-3">
+                            <div class="text-sm font-medium text-cyan-400 mb-2 flex items-center">
+                                <i class="fa fa-bar-chart mr-2"></i>资产分布
+                            </div>
+                            <div id="chart-assets" style="height: 120px;"></div>
+                            <div class="grid grid-cols-3 gap-1 mt-2 text-center text-xs" id="assets-legend">
+                                <div><span class="text-orange-400">■</span> <span id="asset-coal-label">煤电21.5亿</span><br><span class="text-gray-500" id="asset-coal-pct">66.9%</span></div>
+                                <div><span class="text-blue-400">■</span> <span id="asset-gas-label">燃机6.8亿</span><br><span class="text-gray-500" id="asset-gas-pct">21.1%</span></div>
+                                <div><span class="text-yellow-400">■</span> <span id="asset-solar-label">光伏3.85亿</span><br><span class="text-gray-500" id="asset-solar-pct">12.0%</span></div>
+                            </div>
+                        </div>
+                        
+                        <!-- 营收利润趋势 -->
+                        <div class="glow-border rounded-lg p-3 flex-1">
+                            <div class="text-sm font-medium text-cyan-400 mb-2 flex items-center justify-between">
+                                <span><i class="fa fa-line-chart mr-2"></i>营收&利润趋势</span>
+                                <span class="text-xs text-gray-500">单位:亿元</span>
+                            </div>
+                            <div id="chart-revenue-profit" style="height: calc(100% - 30px);"></div>
+                        </div>
+                        
+                        <!-- 十四五规划 -->
+                        <div class="glow-border rounded-lg p-3">
+                            <div class="text-sm font-medium text-cyan-400 mb-2 flex items-center">
+                                <i class="fa fa-flag-checkered mr-2"></i>十四五规划完成情况
+                            </div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <div class="bg-cyan-500/10 rounded p-2 border border-cyan-500/20">
+                                    <div class="text-xs text-gray-400">总资产</div>
+                                    <div class="digital-font text-lg text-cyan-400">76.06%</div>
+                                    <div class="w-full bg-gray-700 rounded-full h-1.5 mt-1">
+                                        <div class="bg-cyan-400 h-1.5 rounded-full" style="width: 76.06%"></div>
+                                    </div>
+                                </div>
+                                <div class="bg-green-500/10 rounded p-2 border border-green-500/20">
+                                    <div class="text-xs text-gray-400">营收</div>
+                                    <div class="digital-font text-lg text-green-400">112.74%</div>
+                                    <div class="w-full bg-gray-700 rounded-full h-1.5 mt-1">
+                                        <div class="bg-green-400 h-1.5 rounded-full" style="width: 100%"></div>
+                                    </div>
+                                </div>
+                                <div class="bg-yellow-500/10 rounded p-2 border border-yellow-500/20">
+                                    <div class="text-xs text-gray-400">利润</div>
+                                    <div class="digital-font text-lg text-yellow-400">105.45%</div>
+                                    <div class="w-full bg-gray-700 rounded-full h-1.5 mt-1">
+                                        <div class="bg-yellow-400 h-1.5 rounded-full" style="width: 100%"></div>
+                                    </div>
+                                </div>
+                                <div class="bg-purple-500/10 rounded p-2 border border-purple-500/20">
+                                    <div class="text-xs text-gray-400">ROIC</div>
+                                    <div class="digital-font text-lg text-purple-400">120.7%</div>
+                                    <div class="w-full bg-gray-700 rounded-full h-1.5 mt-1">
+                                        <div class="bg-purple-400 h-1.5 rounded-full" style="width: 100%"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- EHS安全 -->
+                        <div class="glow-border rounded-lg p-3">
+                            <div class="text-sm font-medium text-cyan-400 mb-2 flex items-center">
+                                <i class="fa fa-shield mr-2"></i>EHS安全
+                            </div>
+                            <div class="flex items-center justify-between">
+                                <div class="text-center flex-1">
+                                    <div class="inline-flex items-center justify-center w-14 h-14 rounded-full border-3 border-green-500 bg-green-500/10 mb-1">
+                                        <i class="fa fa-check text-xl text-green-400"></i>
+                                    </div>
+                                    <div class="text-xs text-green-400">安全生产中</div>
+                                </div>
+                                <div class="text-center flex-1 border-l border-cyan-500/20">
+                                    <div class="digital-font text-2xl text-green-400" id="safe-days-home">1,234</div>
+                                    <div class="text-xs text-gray-400">连续安全运行天数</div>
+                                    <div class="text-xs text-gray-500 mt-1">事故: 0起</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- ==================== 业财一体页面 ==================== -->
+            <div id="page-finance" class="page-content hidden">
+                <div class="grid grid-cols-5 gap-4 mb-4">
+                    <div class="kpi-card rounded-lg p-4">
+                        <div class="text-xs text-gray-400">总资产</div>
+                        <div class="digital-font text-2xl text-cyan-400">32.15<span class="text-sm">亿元</span></div>
+                    </div>
+                    <div class="kpi-card rounded-lg p-4">
+                        <div class="text-xs text-gray-400">营业收入</div>
+                        <div class="digital-font text-2xl text-green-400">19.91<span class="text-sm">亿元</span></div>
+                    </div>
+                    <div class="kpi-card rounded-lg p-4">
+                        <div class="text-xs text-gray-400">净利润</div>
+                        <div class="digital-font text-2xl text-yellow-400">1.16<span class="text-sm">亿元</span></div>
+                    </div>
+                    <div class="kpi-card rounded-lg p-4">
+                        <div class="text-xs text-gray-400">ROE</div>
+                        <div class="digital-font text-2xl text-purple-400">8.13%</div>
+                    </div>
+                    <div class="kpi-card rounded-lg p-4">
+                        <div class="text-xs text-gray-400">ROIC</div>
+                        <div class="digital-font text-2xl text-blue-400">5.53%</div>
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-2 gap-4 mb-4">
+                    <div class="glow-border rounded-lg p-4">
+                        <div class="text-sm font-medium text-cyan-400 mb-3">营收利润趋势</div>
+                        <div id="chart-finance-trend" style="height: 280px;"></div>
+                    </div>
+                    <div class="glow-border rounded-lg p-4">
+                        <div class="text-sm font-medium text-cyan-400 mb-3">资产结构分布</div>
+                        <div id="chart-finance-balance" style="height: 280px;"></div>
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="glow-border rounded-lg p-4">
+                        <div class="text-sm font-medium text-cyan-400 mb-3">现金流状况</div>
+                        <div id="chart-finance-cashflow" style="height: 200px;"></div>
+                    </div>
+                    <div class="glow-border rounded-lg p-4">
+                        <div class="text-sm font-medium text-cyan-400 mb-3">十四五规划完成进度</div>
+                        <div id="chart-finance-145" style="height: 200px;"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- ==================== 生产经营页面 ==================== -->
+            <div id="page-production" class="page-content hidden">
+                <div class="grid grid-cols-4 gap-4 mb-4">
+                    <div class="kpi-card rounded-lg p-4">
+                        <div class="text-xs text-gray-400">月发电量</div>
+                        <div class="digital-font text-2xl text-cyan-400">24,250<span class="text-sm">万kWh</span></div>
+                    </div>
+                    <div class="kpi-card rounded-lg p-4">
+                        <div class="text-xs text-gray-400">年发电量</div>
+                        <div class="digital-font text-2xl text-green-400">1,039,592<span class="text-sm">万kWh</span></div>
+                    </div>
+                    <div class="kpi-card rounded-lg p-4">
+                        <div class="text-xs text-gray-400">月负荷率</div>
+                        <div class="digital-font text-2xl text-yellow-400">61.5%</div>
+                    </div>
+                    <div class="kpi-card rounded-lg p-4">
+                        <div class="text-xs text-gray-400">年利用小时</div>
+                        <div class="digital-font text-2xl text-purple-400">1,351.7<span class="text-sm">h</span></div>
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-2 gap-4 mb-4">
+                    <div class="glow-border rounded-lg p-4">
+                        <div class="text-sm font-medium text-cyan-400 mb-3">发电量趋势对比</div>
+                        <div id="chart-prod-trend" style="height: 280px;"></div>
+                    </div>
+                    <div class="glow-border rounded-lg p-4">
+                        <div class="text-sm font-medium text-cyan-400 mb-3">负荷率统计</div>
+                        <div id="chart-prod-load" style="height: 280px;"></div>
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="glow-border rounded-lg p-4">
+                        <div class="text-sm font-medium text-cyan-400 mb-3">利用小时统计</div>
+                        <div id="chart-prod-util" style="height: 200px;"></div>
+                    </div>
+                    <div class="glow-border rounded-lg p-4">
+                        <div class="text-sm font-medium text-cyan-400 mb-3">主要指标</div>
+                        <div class="grid grid-cols-3 gap-4 mt-4">
+                            <div class="text-center">
+                                <div class="digital-font text-3xl text-orange-400">297.3</div>
+                                <div class="text-xs text-gray-400">供电煤耗 g/kWh</div>
+                            </div>
+                            <div class="text-center">
+                                <div class="digital-font text-3xl text-blue-400">5.8%</div>
+                                <div class="text-xs text-gray-400">厂用电率</div>
+                            </div>
+                            <div class="text-center">
+                                <div class="digital-font text-3xl text-green-400">41.2%</div>
+                                <div class="text-xs text-gray-400">综合效率</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- ==================== 火电页面 ==================== -->
+            <div id="page-thermal" class="page-content hidden">
+                <div class="grid grid-cols-4 gap-4 mb-4">
+                    <div class="kpi-card rounded-lg p-4">
+                        <div class="text-xs text-gray-400">广州华润热电</div>
+                        <div class="digital-font text-2xl text-orange-400">60<span class="text-sm">万kW</span></div>
+                        <div class="text-xs text-gray-500 mt-1">煤电</div>
+                    </div>
+                    <div class="kpi-card rounded-lg p-4">
+                        <div class="text-xs text-gray-400">日发电量</div>
+                        <div class="digital-font text-2xl text-cyan-400">2,449<span class="text-sm">万kWh</span></div>
+                    </div>
+                    <div class="kpi-card rounded-lg p-4">
+                        <div class="text-xs text-gray-400">负荷率</div>
+                        <div class="digital-font text-2xl text-green-400">65.8%</div>
+                    </div>
+                    <div class="kpi-card rounded-lg p-4">
+                        <div class="text-xs text-gray-400">利用小时</div>
+                        <div class="digital-font text-2xl text-yellow-400">1,358<span class="text-sm">h</span></div>
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-2 gap-4 mb-4">
+                    <div class="glow-border rounded-lg p-4">
+                        <div class="text-sm font-medium text-cyan-400 mb-3">机组运行状态</div>
+                        <div id="chart-thermal-status" style="height: 250px;"></div>
+                    </div>
+                    <div class="glow-border rounded-lg p-4">
+                        <div class="text-sm font-medium text-cyan-400 mb-3">华润珠江热电(燃机10.2万kW)</div>
+                        <div id="chart-thermal-gas" style="height: 250px;"></div>
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-3 gap-4">
+                    <div class="glow-border rounded-lg p-4">
+                        <div class="text-sm font-medium text-cyan-400 mb-3">煤耗指标</div>
+                        <div class="text-center py-6">
+                            <div class="digital-font text-4xl text-orange-400">297.3</div>
+                            <div class="text-sm text-gray-400">g/kWh</div>
+                        </div>
+                    </div>
+                    <div class="glow-border rounded-lg p-4">
+                        <div class="text-sm font-medium text-cyan-400 mb-3">环保指标</div>
+                        <div class="space-y-3 mt-4">
+                            <div class="flex justify-between"><span class="text-sm">SO₂</span><span class="text-green-400">35 mg/m³</span></div>
+                            <div class="flex justify-between"><span class="text-sm">NOx</span><span class="text-green-400">40 mg/m³</span></div>
+                            <div class="flex justify-between"><span class="text-sm">粉尘</span><span class="text-green-400">5 mg/m³</span></div>
+                        </div>
+                    </div>
+                    <div class="glow-border rounded-lg p-4">
+                        <div class="text-sm font-medium text-cyan-400 mb-3">关键参数</div>
+                        <div class="space-y-3 mt-4">
+                            <div class="flex justify-between"><span class="text-sm">汽机效率</span><span class="text-cyan-400">38.5%</span></div>
+                            <div class="flex justify-between"><span class="text-sm">锅炉效率</span><span class="text-cyan-400">92.8%</span></div>
+                            <div class="flex justify-between"><span class="text-sm">厂用电率</span><span class="text-cyan-400">5.8%</span></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- ==================== 新能源页面 ==================== -->
+            <div id="page-renewable" class="page-content hidden">
+                <div class="grid grid-cols-4 gap-4 mb-4">
+                    <div class="kpi-card rounded-lg p-4">
+                        <div class="text-xs text-gray-400">光伏装机</div>
+                        <div class="digital-font text-2xl text-yellow-400">5.3<span class="text-sm">万kW</span></div>
+                    </div>
+                    <div class="kpi-card rounded-lg p-4">
+                        <div class="text-xs text-gray-400">风电装机</div>
+                        <div class="digital-font text-2xl text-blue-400">1.0<span class="text-sm">万kW</span></div>
+                    </div>
+                    <div class="kpi-card rounded-lg p-4">
+                        <div class="text-xs text-gray-400">在建海上风电</div>
+                        <div class="digital-font text-2xl text-green-400">50.0<span class="text-sm">万kW</span></div>
+                        <div class="text-xs text-yellow-400 mt-1">阳江三山岛</div>
+                    </div>
+                    <div class="kpi-card rounded-lg p-4">
+                        <div class="text-xs text-gray-400">新能源占比</div>
+                        <div class="digital-font text-2xl text-purple-400">8.35%</div>
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-2 gap-4 mb-4">
+                    <div class="glow-border rounded-lg p-4">
+                        <div class="text-sm font-medium text-cyan-400 mb-3">新能源发电量统计</div>
+                        <div id="chart-renew-gen" style="height: 280px;"></div>
+                    </div>
+                    <div class="glow-border rounded-lg p-4">
+                        <div class="text-sm font-medium text-cyan-400 mb-3">新能源占比趋势</div>
+                        <div id="chart-renew-ratio" style="height: 280px;"></div>
+                    </div>
+                </div>
+                
+                <div class="glow-border rounded-lg p-4">
+                    <div class="text-sm font-medium text-cyan-400 mb-3">在建项目进度</div>
+                    <div class="grid grid-cols-3 gap-4">
+                        <div class="bg-blue-500/10 rounded-lg p-4 border border-blue-500/20">
+                            <div class="text-sm text-blue-400 font-medium mb-2">阳江三山岛四海上风电</div>
+                            <div class="text-xs text-gray-400 mb-2">装机容量：50万kW</div>
+                            <div class="w-full bg-gray-700 rounded-full h-2 mb-1">
+                                <div class="bg-blue-400 h-2 rounded-full" style="width: 35%"></div>
+                            </div>
+                            <div class="text-xs text-blue-400">在建中 35%</div>
+                        </div>
+                        <div class="bg-gray-500/10 rounded-lg p-4 border border-gray-500/20">
+                            <div class="text-sm text-gray-400 font-medium mb-2">龙穴岛分布式光伏</div>
+                            <div class="text-xs text-gray-400 mb-2">装机容量：0.53万kW</div>
+                            <div class="w-full bg-gray-700 rounded-full h-2 mb-1">
+                                <div class="bg-gray-400 h-2 rounded-full" style="width: 0%"></div>
+                            </div>
+                            <div class="text-xs text-gray-400">规划中 0%</div>
+                        </div>
+                        <div class="bg-green-500/10 rounded-lg p-4 border border-green-500/20">
+                            <div class="text-sm text-green-400 font-medium mb-2">南沙黄阁分散式风电</div>
+                            <div class="text-xs text-gray-400 mb-2">装机容量：1万kW</div>
+                            <div class="w-full bg-gray-700 rounded-full h-2 mb-1">
+                                <div class="bg-green-400 h-2 rounded-full" style="width: 100%"></div>
+                            </div>
+                            <div class="text-xs text-green-400">运营中 100%</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- ==================== 综合能源页面 ==================== -->
+            <div id="page-energy" class="page-content hidden">
+                <div class="grid grid-cols-5 gap-4 mb-4">
+                    <div class="kpi-card rounded-lg p-4">
+                        <div class="text-xs text-gray-400">储能项目</div>
+                        <div class="digital-font text-xl text-cyan-400">13<span class="text-sm">个</span></div>
+                        <div class="text-xs text-gray-500">广州9/东莞3/珠海1</div>
+                    </div>
+                    <div class="kpi-card rounded-lg p-4">
+                        <div class="text-xs text-gray-400">充电桩</div>
+                        <div class="digital-font text-xl text-green-400">256<span class="text-sm">个</span></div>
+                    </div>
+                    <div class="kpi-card rounded-lg p-4">
+                        <div class="text-xs text-gray-400">分布式能源</div>
+                        <div class="digital-font text-xl text-yellow-400">8<span class="text-sm">个</span></div>
+                    </div>
+                    <div class="kpi-card rounded-lg p-4">
+                        <div class="text-xs text-gray-400">综合能源收入</div>
+                        <div class="digital-font text-xl text-purple-400">1.25<span class="text-sm">亿元</span></div>
+                    </div>
+                    <div class="kpi-card rounded-lg p-4">
+                        <div class="text-xs text-gray-400">服务用户</div>
+                        <div class="digital-font text-xl text-orange-400">1,580<span class="text-sm">户</span></div>
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-2 gap-4 mb-4">
+                    <div class="glow-border rounded-lg p-4">
+                        <div class="text-sm font-medium text-cyan-400 mb-3">综合能源项目列表</div>
+                        <div id="chart-energy-projects" style="height: 280px;"></div>
+                    </div>
+                    <div class="glow-border rounded-lg p-4">
+                        <div class="text-sm font-medium text-cyan-400 mb-3">储能项目分布</div>
+                        <div id="chart-energy-storage" style="height: 280px;"></div>
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-3 gap-4">
+                    <div class="glow-border rounded-lg p-4">
+                        <div class="text-sm font-medium text-cyan-400 mb-3">碳捕集</div>
+                        <div class="text-center py-6">
+                            <div class="digital-font text-3xl text-green-400">1.2</div>
+                            <div class="text-sm text-gray-400">万吨/年</div>
+                        </div>
+                    </div>
+                    <div class="glow-border rounded-lg p-4">
+                        <div class="text-sm font-medium text-cyan-400 mb-3">污泥处置</div>
+                        <div class="text-center py-6">
+                            <div class="digital-font text-3xl text-yellow-400">3.5</div>
+                            <div class="text-sm text-gray-400">万吨/年</div>
+                        </div>
+                    </div>
+                    <div class="glow-border rounded-lg p-4">
+                        <div class="text-sm font-medium text-cyan-400 mb-3">服务类型占比</div>
+                        <div id="chart-energy-service" style="height: 180px;"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- ==================== 虚拟电厂页面 ==================== -->
+            <div id="page-vpp" class="page-content hidden">
+                <div class="grid grid-cols-4 gap-4 mb-4">
+                    <div class="kpi-card rounded-lg p-4">
+                        <div class="text-xs text-gray-400">代理用户数</div>
+                        <div class="digital-font text-2xl text-cyan-400">555<span class="text-sm">户</span></div>
+                    </div>
+                    <div class="kpi-card rounded-lg p-4">
+                        <div class="text-xs text-gray-400">聚合容量</div>
+                        <div class="digital-font text-2xl text-green-400">938.73<span class="text-sm">MW</span></div>
+                    </div>
+                    <div class="kpi-card rounded-lg p-4">
+                        <div class="text-xs text-gray-400">响应能力</div>
+                        <div class="digital-font text-2xl text-blue-400">98.99<span class="text-sm">MW</span></div>
+                    </div>
+                    <div class="kpi-card rounded-lg p-4">
+                        <div class="text-xs text-gray-400">调峰能力</div>
+                        <div class="digital-font text-2xl text-purple-400">99.95<span class="text-sm">MW</span></div>
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-3 gap-4 mb-4">
+                    <div class="kpi-card rounded-lg p-4">
+                        <div class="text-xs text-gray-400">累计响应次数</div>
+                        <div class="digital-font text-xl text-cyan-400">41<span class="text-sm">次</span></div>
+                    </div>
+                    <div class="kpi-card rounded-lg p-4">
+                        <div class="text-xs text-gray-400">累计响应电量</div>
+                        <div class="digital-font text-xl text-yellow-400">1,334.2<span class="text-sm">MWh</span></div>
+                    </div>
+                    <div class="kpi-card rounded-lg p-4">
+                        <div class="text-xs text-gray-400">累计响应收益</div>
+                        <div class="digital-font text-xl text-green-400">188.5<span class="text-sm">万元</span></div>
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-2 gap-4 mb-4">
+                    <div class="glow-border rounded-lg p-4">
+                        <div class="text-sm font-medium text-cyan-400 mb-3">容量配置概览</div>
+                        <div id="chart-vpp-capacity" style="height: 250px;"></div>
+                    </div>
+                    <div class="glow-border rounded-lg p-4">
+                        <div class="text-sm font-medium text-cyan-400 mb-3">响应收益趋势</div>
+                        <div id="chart-vpp-trend" style="height: 250px;"></div>
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="glow-border rounded-lg p-4">
+                        <div class="text-sm font-medium text-cyan-400 mb-3">调频调峰数据</div>
+                        <div id="chart-vpp-regulation" style="height: 200px;"></div>
+                    </div>
+                    <div class="glow-border rounded-lg p-4">
+                        <div class="text-sm font-medium text-cyan-400 mb-3">资源类型构成</div>
+                        <div id="chart-vpp-resource" style="height: 200px;"></div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- ==================== 电力交易页面 ==================== -->
+            <div id="page-trading" class="page-content hidden">
+                <div class="grid grid-cols-4 gap-4 mb-4">
+                    <div class="kpi-card rounded-lg p-4">
+                        <div class="text-xs text-gray-400">总签约电量</div>
+                        <div class="digital-font text-2xl text-cyan-400">18.5<span class="text-sm">亿kWh</span></div>
+                    </div>
+                    <div class="kpi-card rounded-lg p-4">
+                        <div class="text-xs text-gray-400">签约客户数</div>
+                        <div class="digital-font text-2xl text-green-400">328<span class="text-sm">户</span></div>
+                    </div>
+                    <div class="kpi-card rounded-lg p-4">
+                        <div class="text-xs text-gray-400">代理电量</div>
+                        <div class="digital-font text-2xl text-yellow-400">12.3<span class="text-sm">亿kWh</span></div>
+                    </div>
+                    <div class="kpi-card rounded-lg p-4">
+                        <div class="text-xs text-gray-400">现货交易</div>
+                        <div class="digital-font text-2xl text-purple-400">6.2<span class="text-sm">亿kWh</span></div>
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-2 gap-4 mb-4">
+                    <div class="glow-border rounded-lg p-4">
+                        <div class="text-sm font-medium text-cyan-400 mb-3">区域电量分布</div>
+                        <div id="chart-trading-region" style="height: 280px;"></div>
+                    </div>
+                    <div class="glow-border rounded-lg p-4">
+                        <div class="text-sm font-medium text-cyan-400 mb-3">电价走势</div>
+                        <div id="chart-trading-price" style="height: 280px;"></div>
+                    </div>
+                </div>
+                
+                <div class="glow-border rounded-lg p-4">
+                    <div class="text-sm font-medium text-cyan-400 mb-3">交易明细表</div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm">
+                            <thead>
+                                <tr class="text-cyan-300 border-b border-cyan-500/20">
+                                    <th class="text-left py-2 px-3">客户名称</th>
+                                    <th class="text-center py-2 px-3">签约电量(万kWh)</th>
+                                    <th class="text-right py-2 px-3">合同价格(元/kWh)</th>
+                                    <th class="text-center py-2 px-3">区域</th>
+                                    <th class="text-center py-2 px-3">状态</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr class="table-row border-b border-cyan-500/10">
+                                    <td class="py-2 px-3">广州某制造企业</td>
+                                    <td class="text-center py-2 px-3 digital-font text-cyan-400">5,200</td>
+                                    <td class="text-right py-2 px-3">0.452</td>
+                                    <td class="text-center py-2 px-3"><span class="px-2 py-0.5 bg-orange-500/20 text-orange-400 rounded text-xs">广州</span></td>
+                                    <td class="text-center py-2 px-3"><span class="px-2 py-0.5 bg-green-500/20 text-green-400 rounded text-xs">执行中</span></td>
+                                </tr>
+                                <tr class="table-row border-b border-cyan-500/10">
+                                    <td class="py-2 px-3">东莞某科技公司</td>
+                                    <td class="text-center py-2 px-3 digital-font text-cyan-400">3,800</td>
+                                    <td class="text-right py-2 px-3">0.468</td>
+                                    <td class="text-center py-2 px-3"><span class="px-2 py-0.5 bg-blue-500/20 text-blue-400 rounded text-xs">东莞</span></td>
+                                    <td class="text-center py-2 px-3"><span class="px-2 py-0.5 bg-green-500/20 text-green-400 rounded text-xs">执行中</span></td>
+                                </tr>
+                                <tr class="table-row border-b border-cyan-500/10">
+                                    <td class="py-2 px-3">佛山某陶瓷企业</td>
+                                    <td class="text-center py-2 px-3 digital-font text-cyan-400">2,500</td>
+                                    <td class="text-right py-2 px-3">0.445</td>
+                                    <td class="text-center py-2 px-3"><span class="px-2 py-0.5 bg-yellow-500/20 text-yellow-400 rounded text-xs">佛山</span></td>
+                                    <td class="text-center py-2 px-3"><span class="px-2 py-0.5 bg-green-500/20 text-green-400 rounded text-xs">执行中</span></td>
+                                </tr>
+                                <tr class="table-row">
+                                    <td class="py-2 px-3">珠海某电子厂</td>
+                                    <td class="text-center py-2 px-3 digital-font text-cyan-400">1,800</td>
+                                    <td class="text-right py-2 px-3">0.471</td>
+                                    <td class="text-center py-2 px-3"><span class="px-2 py-0.5 bg-purple-500/20 text-purple-400 rounded text-xs">珠海</span></td>
+                                    <td class="text-center py-2 px-3"><span class="px-2 py-0.5 bg-gray-500/20 text-gray-400 rounded text-xs">待执行</span></td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- ==================== 碳市场页面 ==================== -->
+            <div id="page-carbon" class="page-content hidden">
+                <div class="grid grid-cols-4 gap-4 mb-4">
+                    <div class="kpi-card rounded-lg p-4">
+                        <div class="text-xs text-gray-400">碳配额(CEA)</div>
+                        <div class="digital-font text-2xl text-cyan-400">25.6<span class="text-sm">万吨</span></div>
+                    </div>
+                    <div class="kpi-card rounded-lg p-4">
+                        <div class="text-xs text-gray-400">自愿减排(CCER)</div>
+                        <div class="digital-font text-2xl text-green-400">3.2<span class="text-sm">万吨</span></div>
+                    </div>
+                    <div class="kpi-card rounded-lg p-4">
+                        <div class="text-xs text-gray-400">碳交易价格</div>
+                        <div class="digital-font text-2xl text-yellow-400">78.5<span class="text-sm">元/吨</span></div>
+                    </div>
+                    <div class="kpi-card rounded-lg p-4">
+                        <div class="text-xs text-gray-400">碳排放强度</div>
+                        <div class="digital-font text-2xl text-orange-400">0.82<span class="text-sm">tCO₂/MWh</span></div>
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-2 gap-4 mb-4">
+                    <div class="glow-border rounded-lg p-4">
+                        <div class="text-sm font-medium text-cyan-400 mb-3">碳交易价格走势</div>
+                        <div id="chart-carbon-price" style="height: 280px;"></div>
+                    </div>
+                    <div class="glow-border rounded-lg p-4">
+                        <div class="text-sm font-medium text-cyan-400 mb-3">供热量统计</div>
+                        <div id="chart-carbon-heat" style="height: 280px;"></div>
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-2 gap-4">
+                    <div class="glow-border rounded-lg p-4">
+                        <div class="text-sm font-medium text-cyan-400 mb-3">减排指标</div>
+                        <div id="chart-carbon-reduction" style="height: 200px;"></div>
+                    </div>
+                    <div class="glow-border rounded-lg p-4">
+                        <div class="text-sm font-medium text-cyan-400 mb-3">碳配额使用情况</div>
+                        <div class="text-center py-8">
+                            <div class="digital-font text-5xl text-green-400">85.3%</div>
+                            <div class="text-sm text-gray-400 mt-2">履约率</div>
+                            <div class="w-full bg-gray-700 rounded-full h-3 mt-4">
+                                <div class="bg-green-400 h-3 rounded-full" style="width: 85.3%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- ==================== 安全管理页面 ==================== -->
+            <div id="page-safety" class="page-content hidden">
+                <div class="grid grid-cols-4 gap-4 mb-4">
+                    <div class="kpi-card rounded-lg p-4">
+                        <div class="text-xs text-gray-400">安全生产事故</div>
+                        <div class="digital-font text-3xl text-green-400">0<span class="text-sm">起</span></div>
+                    </div>
+                    <div class="kpi-card rounded-lg p-4">
+                        <div class="text-xs text-gray-400">环境保护事故</div>
+                        <div class="digital-font text-3xl text-green-400">0<span class="text-sm">起</span></div>
+                    </div>
+                    <div class="kpi-card rounded-lg p-4">
+                        <div class="text-xs text-gray-400">职业健康事故</div>
+                        <div class="digital-font text-3xl text-green-400">0<span class="text-sm">起</span></div>
+                    </div>
+                    <div class="kpi-card rounded-lg p-4">
+                        <div class="text-xs text-gray-400">EHS可记录事件</div>
+                        <div class="digital-font text-3xl text-yellow-400">8<span class="text-sm">起</span></div>
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-2 gap-4 mb-4">
+                    <div class="glow-border rounded-lg p-4">
+                        <div class="text-sm font-medium text-cyan-400 mb-3">安全运行状态</div>
+                        <div class="text-center py-6">
+                            <div class="inline-flex items-center justify-center w-28 h-28 rounded-full border-4 border-green-500 bg-green-500/10 mb-4">
+                                <div class="text-center">
+                                    <i class="fa fa-shield text-4xl text-green-400"></i>
+                                    <div class="text-green-400 text-xs mt-1">安全运行中</div>
+                                </div>
+                            </div>
+                            <div class="digital-font text-4xl text-green-400" id="safe-days">1,234</div>
+                            <div class="text-sm text-gray-400">连续安全运行天数</div>
+                        </div>
+                    </div>
+                    <div class="glow-border rounded-lg p-4">
+                        <div class="text-sm font-medium text-cyan-400 mb-3">隐患统计</div>
+                        <div class="text-center py-4">
+                            <div class="digital-font text-4xl text-orange-400">231</div>
+                            <div class="text-sm text-gray-400">项隐患待处理</div>
+                        </div>
+                        <div id="chart-safety-hidden" style="height: 150px;"></div>
+                    </div>
+                </div>
+                
+                <div class="glow-border rounded-lg p-4">
+                    <div class="text-sm font-medium text-cyan-400 mb-3">EHS指标概览</div>
+                    <div class="grid grid-cols-3 gap-4">
+                        <div class="text-center p-4 bg-green-500/10 rounded border border-green-500/20">
+                            <i class="fa fa-check-circle text-3xl text-green-400 mb-2"></i>
+                            <div class="text-green-400 font-medium">安全生产</div>
+                            <div class="text-sm text-gray-400 mt-1">零事故</div>
+                        </div>
+                        <div class="text-center p-4 bg-green-500/10 rounded border border-green-500/20">
+                            <i class="fa fa-leaf text-3xl text-green-400 mb-2"></i>
+                            <div class="text-green-400 font-medium">环境保护</div>
+                            <div class="text-sm text-gray-400 mt-1">零污染</div>
+                        </div>
+                        <div class="text-center p-4 bg-green-500/10 rounded border border-green-500/20">
+                            <i class="fa fa-heartbeat text-3xl text-green-400 mb-2"></i>
+                            <div class="text-green-400 font-medium">职业健康</div>
+                            <div class="text-sm text-gray-400 mt-1">零伤害</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 底部状态栏 (桌面端) -->
+            <footer class="glow-border rounded-lg mt-4 p-3 relative desktop-only">
+                <div class="corner-decoration corner-tl"></div>
+                <div class="corner-decoration corner-tr"></div>
+                <div class="corner-decoration corner-bl"></div>
+                <div class="corner-decoration corner-br"></div>
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-6">
+                        <div class="flex items-center space-x-2">
+                            <i class="fa fa-building text-cyan-400 text-sm"></i>
+                            <span class="text-xs text-cyan-300">业务覆盖：</span>
+                            <span class="text-sm text-cyan-400 font-medium">粤港澳大湾区9+2城市</span>
+                        </div>
+                        <div class="flex items-center space-x-2">
+                            <i class="fa fa-database text-cyan-400 text-sm"></i>
+                            <span class="text-xs text-cyan-300">数据更新：</span>
+                            <span id="last-update" class="digital-font text-sm text-cyan-400">--:--:--</span>
+                        </div>
+                    </div>
+                    <div class="flex items-center space-x-6">
+                        <div class="flex items-center space-x-4">
+                            <div class="flex items-center space-x-1">
+                                <div class="status-dot online"></div>
+                                <span class="text-xs text-cyan-300">系统</span>
+                            </div>
+                            <div class="flex items-center space-x-1">
+                                <div class="status-dot online"></div>
+                                <span class="text-xs text-cyan-300">数据</span>
+                            </div>
+                            <div class="flex items-center space-x-1">
+                                <div class="status-dot online"></div>
+                                <span class="text-xs text-cyan-300">通信</span>
+                            </div>
+                        </div>
+                        <div class="text-cyan-300/60 text-sm border-l border-cyan-500/30 pl-4">
+                            © 2026 华润电力广州公司
+                        </div>
+                    </div>
+                </div>
+            </footer>
+        </div>
+    </div>
+
+    <!-- 底部固定导航栏 -->
+    <nav class="bottom-nav">
+        <div class="flex items-center justify-around w-full">
+            <div class="nav-item active" data-page="home" onclick="switchPage('home')">
+                <i class="fa fa-home"></i>
+                <span>首页</span>
+            </div>
+            <div class="nav-item" data-page="finance" onclick="switchPage('finance')">
+                <i class="fa fa-line-chart"></i>
+                <span>业财一体</span>
+            </div>
+            <div class="nav-item" data-page="production" onclick="switchPage('production')">
+                <i class="fa fa-industry"></i>
+                <span>生产经营</span>
+            </div>
+            <div class="nav-item" data-page="thermal" onclick="switchPage('thermal')">
+                <i class="fa fa-fire"></i>
+                <span>火电</span>
+            </div>
+            <div class="nav-item" data-page="renewable" onclick="switchPage('renewable')">
+                <i class="fa fa-sun-o"></i>
+                <span>新能源</span>
+            </div>
+            <div class="nav-item" data-page="energy" onclick="switchPage('energy')">
+                <i class="fa fa-bolt"></i>
+                <span>综合能源</span>
+            </div>
+            <div class="nav-item" data-page="vpp" onclick="switchPage('vpp')">
+                <i class="fa fa-cloud"></i>
+                <span>虚拟电厂</span>
+            </div>
+            <div class="nav-item" data-page="trading" onclick="switchPage('trading')">
+                <i class="fa fa-exchange"></i>
+                <span>电力交易</span>
+            </div>
+            <div class="nav-item" data-page="carbon" onclick="switchPage('carbon')">
+                <i class="fa fa-globe"></i>
+                <span>碳市场</span>
+            </div>
+            <div class="nav-item" data-page="safety" onclick="switchPage('safety')">
+                <i class="fa fa-shield"></i>
+                <span>安全管理</span>
+            </div>
+        </div>
+    </nav>
+
+    <!-- 地图点击弹窗 -->
+    <div class="map-popup-overlay" id="map-popup-overlay" onclick="closeMapPopup()">
+        <div class="map-popup" onclick="event.stopPropagation()">
+            <div class="popup-close" onclick="closeMapPopup()"><i class="fa fa-times"></i></div>
+            <div class="popup-title" id="popup-city-name">--</div>
+            <div class="popup-row"><span class="popup-label">总装机容量</span><span class="popup-value" id="popup-capacity">--</span></div>
+            <div class="popup-row"><span class="popup-label">煤电装机</span><span class="popup-value orange" id="popup-coal">--</span></div>
+            <div class="popup-row"><span class="popup-label">燃机装机</span><span class="popup-value blue" id="popup-gas">--</span></div>
+            <div class="popup-row"><span class="popup-label">光伏装机</span><span class="popup-value yellow" id="popup-solar">--</span></div>
+            <div class="popup-row"><span class="popup-label">风电装机</span><span class="popup-value green" id="popup-wind">--</span></div>
+            <div class="popup-row"><span class="popup-label">总资产</span><span class="popup-value" id="popup-assets">--</span></div>
+            <div class="popup-row"><span class="popup-label">日发电量</span><span class="popup-value" id="popup-daily-gen">--</span></div>
+            <div class="popup-row"><span class="popup-label">营收</span><span class="popup-value" id="popup-revenue">--</span></div>
+            <div class="popup-section">
+                <div class="popup-section-title">关键项目</div>
+                <div id="popup-projects"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 全局变量
+        const charts = {};
+        let currentPage = 'home';
+        let currentTime = 'day';
+        let currentRegion = 'all';
+        let mapLoaded = false;
+        
+        // 时间维度数据 - 真实电力行业数据
+        const timeDimensionData = {
+            day: {
+                generation: { total: 5460, coal: 2449, gas: 2786.80, solar: 224.20 },
+                coalRatio: '44.85%', gasRatio: '51.04%', solarRatio: '4.11%',
+                powerLabels: Array.from({length: 24}, (_, i) => `${i}:00`),
+                powerData: [28.5, 27.2, 26.8, 27.5, 29.2, 32.8, 36.5, 41.2, 45.8, 48.6, 50.2, 51.5, 50.8, 49.2, 47.5, 45.8, 44.2, 42.5, 40.8, 38.5, 36.2, 34.5, 32.8, 30.5],
+                yearProgress: 25.3,
+                heat: { daily: 5.20, monthly: 156, yearly: 1872 },
+                heatProgress: 32,
+                capacityUtil: 56.7,
+                loadRate: 72.5,
+                coalConsumption: 297.3,
+                plantPowerRate: 5.8,
+                efficiency: 41.2,
+                so2: 35, nox: 40, dust: 5,
+                revenue: 0.65, profit: 0.038
+            },
+            month: {
+                generation: { total: 162450, coal: 105180, gas: 46280.50, solar: 10989.50 },
+                coalRatio: '64.75%', gasRatio: '28.49%', solarRatio: '6.76%',
+                powerLabels: Array.from({length: 30}, (_, i) => `${i + 1}日`),
+                powerData: [5100, 5250, 5380, 5200, 5350, 5480, 5320, 5450, 5380, 5280, 5420, 5580, 5400, 5520, 5450, 5350, 5480, 5420, 5380, 5550, 5480, 5520, 5450, 5380, 5480, 5550, 5420, 5480, 5350, 5400],
+                yearProgress: 58.7,
+                heat: { daily: 156, monthly: 4680, yearly: 18720 },
+                heatProgress: 58,
+                capacityUtil: 58.2,
+                loadRate: 74.8,
+                coalConsumption: 295.8,
+                plantPowerRate: 5.75,
+                efficiency: 41.5,
+                so2: 34, nox: 39, dust: 4.8,
+                revenue: 19.5, profit: 1.14
+            },
+            year: {
+                generation: { total: 1039592, coal: 672936.80, gas: 289166.18, solar: 77488.02 },
+                coalRatio: '64.73%', gasRatio: '27.82%', solarRatio: '7.45%',
+                powerLabels: ['1月', '2月', '3月', '4月', '5月', '6月', '7月', '8月', '9月', '10月', '11月', '12月'],
+                powerData: [82000, 75800, 84500, 79800, 86500, 92000, 98500, 102500, 91200, 86800, 82500, 80490],
+                yearProgress: 100,
+                heat: { daily: 18720, monthly: 224640, yearly: 224640 },
+                heatProgress: 100,
+                capacityUtil: 60.5,
+                loadRate: 76.2,
+                coalConsumption: 293.5,
+                plantPowerRate: 5.65,
+                efficiency: 41.8,
+                so2: 33, nox: 38, dust: 4.5,
+                revenue: 234, profit: 13.68
+            }
+        };
+        
+        // 区域选择数据
+        const regionData = {
+            all: { name: '全区域', capacity: 75.5, coal: 60, gas: 10.2, solar: 5.3, assets: 32.15, dailyGen: 1024, realtime: 42.8 },
+            guangzhou: { name: '广州', capacity: 70.2, coal: 60, gas: 10.2, solar: 0, assets: 25.6, dailyGen: 820, realtime: 35.5 },
+            dongguan: { name: '东莞', capacity: 5.3, coal: 0, gas: 0, solar: 5.3, assets: 4.5, dailyGen: 80, realtime: 3.2 },
+            yangjiang: { name: '阳江', capacity: 0, coal: 0, gas: 0, solar: 0, assets: 2.05, dailyGen: 0, realtime: 0 },
+            zhuhai: { name: '珠海', capacity: 0, coal: 0, gas: 0, solar: 0, assets: 1.5, dailyGen: 0, realtime: 0 },
+            foshan: { name: '佛山', capacity: 0, coal: 0, gas: 0, solar: 0, assets: 0.8, dailyGen: 0, realtime: 0 }
+        };
+        
+        // 地图城市点击弹窗数据
+        const cityPopupData = {
+            '广州市': {
+                capacity: 70.2, coal: 60, gas: 10.2, solar: 0, wind: 1,
+                assets: '25.6亿元', dailyGen: '2,449万kWh', revenue: '15.8亿元',
+                projects: [
+                    { name: '广州华润热电', type: '煤电60万kW', status: 'running' },
+                    { name: '华润珠江热电', type: '燃机10.2万kW', status: 'running' },
+                    { name: '南沙黄阁分散式风电', type: '风电1万kW', status: 'running' }
+                ]
+            },
+            '深圳市': {
+                capacity: 0, coal: 0, gas: 0, solar: 0, wind: 0,
+                assets: '0.5亿元', dailyGen: '0万kWh', revenue: '0.2亿元',
+                projects: [{ name: '深圳售电业务', type: '电力交易', status: 'running' }]
+            },
+            '东莞市': {
+                capacity: 5.3, coal: 0, gas: 0, solar: 5.3, wind: 0,
+                assets: '4.5亿元', dailyGen: '224.2万kWh', revenue: '2.8亿元',
+                projects: [
+                    { name: '东莞光伏', type: '光伏5.3万kW', status: 'running' },
+                    { name: '龙穴岛分布式光伏', type: '光伏0.53万kW', status: 'planned' }
+                ]
+            },
+            '佛山市': {
+                capacity: 0, coal: 0, gas: 0, solar: 0, wind: 0,
+                assets: '0.8亿元', dailyGen: '0万kWh', revenue: '0.5亿元',
+                projects: [{ name: '佛山售电业务', type: '电力交易', status: 'running' }]
+            },
+            '珠海市': {
+                capacity: 0, coal: 0, gas: 0, solar: 0, wind: 0,
+                assets: '1.5亿元', dailyGen: '0万kWh', revenue: '0.3亿元',
+                projects: [{ name: '珠海综合能源', type: '储能项目', status: 'building' }]
+            },
+            '中山市': {
+                capacity: 0, coal: 0, gas: 0, solar: 0, wind: 0,
+                assets: '0.3亿元', dailyGen: '0万kWh', revenue: '0.1亿元',
+                projects: [{ name: '中山售电业务', type: '电力交易', status: 'running' }]
+            },
+            '江门市': {
+                capacity: 0, coal: 0, gas: 0, solar: 0, wind: 0,
+                assets: '0.4亿元', dailyGen: '0万kWh', revenue: '0.2亿元',
+                projects: [{ name: '江门新能源规划', type: '光伏规划', status: 'planned' }]
+            },
+            '阳江市': {
+                capacity: 50, coal: 0, gas: 0, solar: 0, wind: 50,
+                assets: '2.05亿元', dailyGen: '0万kWh', revenue: '0亿元',
+                projects: [{ name: '阳江三山岛四海上风电', type: '海上风电50万kW', status: 'building' }]
+            },
+            '茂名市': {
+                capacity: 0, coal: 0, gas: 0, solar: 0, wind: 0,
+                assets: '0.2亿元', dailyGen: '0万kWh', revenue: '0.1亿元',
+                projects: [{ name: '茂名新能源规划', type: '光伏规划', status: 'planned' }]
+            },
+            '湛江市': {
+                capacity: 0, coal: 0, gas: 0, solar: 0, wind: 0,
+                assets: '0.3亿元', dailyGen: '0万kWh', revenue: '0.1亿元',
+                projects: [{ name: '湛江新能源规划', type: '风电规划', status: 'planned' }]
+            }
+        };
+        
+        // 显示地图城市弹窗
+        function showCityPopup(cityName) {
+            const cityData = cityPopupData[cityName];
+            if (!cityData) return;
+            
+            document.getElementById('popup-city-name').textContent = cityName;
+            document.getElementById('popup-capacity').textContent = cityData.capacity + '万kW';
+            document.getElementById('popup-coal').textContent = cityData.coal > 0 ? cityData.coal + '万kW' : '-';
+            document.getElementById('popup-gas').textContent = cityData.gas > 0 ? cityData.gas + '万kW' : '-';
+            document.getElementById('popup-solar').textContent = cityData.solar > 0 ? cityData.solar + '万kW' : '-';
+            document.getElementById('popup-wind').textContent = cityData.wind > 0 ? cityData.wind + '万kW' : '-';
+            document.getElementById('popup-assets').textContent = cityData.assets;
+            document.getElementById('popup-daily-gen').textContent = cityData.dailyGen;
+            document.getElementById('popup-revenue').textContent = cityData.revenue;
+            
+            const projectsHtml = cityData.projects.map(p => 
+                '<div style="margin:4px 0;display:flex;justify-content:space-between;align-items:center">' +
+                '<span style="font-size:12px;color:#e0e0e0">' + p.name + ' (' + p.type + ')</span>' +
+                '<span class="popup-tag ' + p.status + '">' + (p.status === 'running' ? '运营中' : p.status === 'building' ? '在建' : '规划中') + '</span>' +
+                '</div>'
+            ).join('');
+            document.getElementById('popup-projects').innerHTML = projectsHtml;
+            
+            document.getElementById('map-popup-overlay').classList.add('show');
+        }
+        
+        // 关闭地图弹窗
+        function closeMapPopup() {
+            document.getElementById('map-popup-overlay').classList.remove('show');
+        }
+        
+        // 广州公司数据
+        const data = {
+            generation: {
+                day: { total: 5460, coal: 2449, gas: 2786.80, solar: 224.20 },
+                month: { total: 24250.3, coal: 10890, gas: 12380, solar: 980.3 },
+                year: { total: 1039592, coal: 467800, gas: 530590, solar: 41202 }
+            },
+            regions: ['广州', '东莞', '阳江', '珠海', '佛山'],
+            regionCapacity: [60, 10.2, 5.83, 0, 0],
+            revenue: [12.65, 14.23, 15.89, 17.45, 18.56, 19.91],
+            profit: [2.02, 1.85, 1.72, 1.45, 1.28, 1.16],
+            yearLabels: ['2020', '2021', '2022', '2023', '2024', '2025E']
+        };
+        
+        // 数字滚动动画
+        function animateNumber(element, targetValue, duration) {
+            const startValue = parseFloat(element.textContent.replace(/,/g, '')) || 0;
+            const startTime = performance.now();
+            
+            function update(currentTime) {
+                const elapsed = currentTime - startTime;
+                const progress = Math.min(elapsed / duration, 1);
+                const easeProgress = 1 - Math.pow(1 - progress, 3);
+                const currentValue = startValue + (targetValue - startValue) * easeProgress;
+                
+                if (Number.isInteger(targetValue)) {
+                    element.textContent = Math.round(currentValue).toLocaleString();
+                } else {
+                    element.textContent = currentValue.toFixed(targetValue % 1 === 0 ? 0 : 1);
+                    if (targetValue % 1 !== 0) {
+                        element.textContent = parseFloat(currentValue.toFixed(2)).toLocaleString();
+                    }
+                }
+                
+                if (progress < 1) {
+                    requestAnimationFrame(update);
+                }
+            }
+            
+            requestAnimationFrame(update);
+        }
+        
+        // 页面切换
+        function switchPage(page) {
+            document.querySelectorAll('.page-content').forEach(el => el.classList.add('hidden'));
+            document.getElementById('page-' + page).classList.remove('hidden');
+            
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.classList.remove('active');
+                item.style.color = '#00c8ff';
+            });
+            const activeNav = document.querySelector(`.nav-item[data-page="${page}"]`);
+            if (activeNav) {
+                activeNav.classList.add('active');
+                activeNav.style.color = '#FF6B35';
+            }
+            
+            currentPage = page;
+            
+            setTimeout(() => initPageCharts(page), 100);
+        }
+        
+        // 时间维度切换
+        function switchTime(time) {
+            currentTime = time;
+            document.querySelectorAll('.btn-time').forEach(btn => btn.classList.remove('active'));
+            document.querySelector(`.btn-time[data-time="${time}"]`)?.classList.add('active');
+            updateDataByTime(time);
+        }
+        
+        // 根据时间维度更新数据 - 全联动
+        function updateDataByTime(time) {
+            const timeData = timeDimensionData[time];
+            
+            // 更新发电量标签
+            const timeLabels = { day: '日', month: '月', year: '年' };
+            const genTimeLabel = document.getElementById('gen-time-label');
+            if (genTimeLabel) genTimeLabel.textContent = `(${timeLabels[time]})`;
+            const heatTimeLabel = document.getElementById('heat-time-label');
+            if (heatTimeLabel) heatTimeLabel.textContent = `(${timeLabels[time]})`;
+            
+            // 更新当前发电量
+            animateNumber(document.getElementById('gen-day-total'), timeData.generation.total, 500);
+            
+            // 更新发电量明细
+            const breakdown = document.getElementById('gen-breakdown');
+            if (breakdown) {
+                breakdown.innerHTML = `
+                    <span class="text-orange-400">煤电${timeData.generation.coal.toLocaleString()}(${timeData.coalRatio})</span>
+                    <span class="text-blue-400">燃机${timeData.generation.gas.toLocaleString()}(${timeData.gasRatio})</span>
+                    <span class="text-yellow-400">光伏${timeData.generation.solar.toLocaleString()}(${timeData.solarRatio})</span>
+                `;
+            }
+            
+            // 更新各能源类型数值
+            const genCoalVal = document.getElementById('gen-coal-val');
+            const genGasVal = document.getElementById('gen-gas-val');
+            const genSolarVal = document.getElementById('gen-solar-val');
+            if (genCoalVal) animateNumber(genCoalVal, timeData.generation.coal, 500);
+            if (genGasVal) animateNumber(genGasVal, timeData.generation.gas, 500);
+            if (genSolarVal) animateNumber(genSolarVal, timeData.generation.solar, 500);
+            
+            // 更新周期发电量标签和数值
+            const genCurrentLabel = document.getElementById('gen-current-label');
+            const genPeriodLabel = document.getElementById('gen-period-label');
+            if (genCurrentLabel) genCurrentLabel.textContent = time === 'day' ? '日发电量' : time === 'month' ? '月发电量' : '年发电量';
+            if (genPeriodLabel) genPeriodLabel.textContent = time === 'day' ? '月发电量' : time === 'month' ? '年发电量' : '日均发电量';
+            
+            if (time === 'day') {
+                animateNumber(document.getElementById('gen-month-total'), timeDimensionData.month.generation.total, 500);
+            } else if (time === 'month') {
+                animateNumber(document.getElementById('gen-month-total'), timeDimensionData.year.generation.total, 500);
+            } else {
+                animateNumber(document.getElementById('gen-month-total'), Math.round(timeData.generation.total / 365), 500);
+            }
+            
+            animateNumber(document.getElementById('gen-year-total'), timeData.generation.total, 500);
+            
+            // 更新年计划完成率
+            animateNumber(document.getElementById('year-progress'), timeData.yearProgress, 500);
+            const yearProgressText = document.getElementById('year-progress-text');
+            if (yearProgressText) yearProgressText.textContent = timeData.yearProgress + '%';
+            const yearProgressBar = document.getElementById('year-progress-bar');
+            if (yearProgressBar) yearProgressBar.style.width = timeData.yearProgress + '%';
+            const yearProgressRemain = document.getElementById('year-progress-remain');
+            if (yearProgressRemain) {
+                const remain = (410 - timeData.generation.total / 10000).toFixed(1);
+                yearProgressRemain.textContent = time === 'year' ? '已完成' : `剩余: ${remain}万kWh`;
+            }
+            
+            // 更新供热量
+            const heatDailyEls = document.querySelectorAll('.kpi-card .digital-font.text-lg.text-cyan-400');
+            heatDailyEls.forEach(el => {
+                if (el.parentElement && el.parentElement.textContent.includes('万吉焦')) {
+                    const parentText = el.parentElement.textContent;
+                    if (parentText.includes('日供') || parentText.includes('月供') || parentText.includes('年供')) {
+                        // 供热量已在HTML中更新
+                    }
+                }
+            });
+            
+            // 更新能耗指标
+            const coalConsumptionEl = document.querySelector('.kpi-card .digital-font.text-lg.text-orange-400');
+            if (coalConsumptionEl && coalConsumptionEl.parentElement.textContent.includes('供电煤耗')) {
+                animateNumber(coalConsumptionEl, timeData.coalConsumption, 500);
+            }
+            
+            // 更新功率曲线标签
+            const powerCurveLabel = document.getElementById('power-curve-label');
+            if (powerCurveLabel) powerCurveLabel.textContent = time === 'day' ? '24h' : time === 'month' ? '30天' : '12月';
+            
+            // 更新KPI汇总
+            const kpiDaily = document.getElementById('kpi-daily');
+            if (kpiDaily) {
+                const dailyVal = time === 'day' ? timeData.generation.total : time === 'month' ? Math.round(timeData.generation.total / 30) : Math.round(timeData.generation.total / 365);
+                animateNumber(kpiDaily, dailyVal, 500);
+            }
+            
+            // 重新渲染图表
+            if (currentPage === 'home') {
+                initHomeCharts();
+            }
+        }
+        
+        // 根据区域筛选数据
+        function filterByRegion(region) {
+            currentRegion = region;
+            const regionInfo = regionData[region];
+            
+            animateNumber(document.getElementById('kpi-capacity'), regionInfo.capacity, 500);
+            animateNumber(document.getElementById('kpi-realtime'), regionInfo.realtime, 500);
+            animateNumber(document.getElementById('kpi-daily'), regionInfo.dailyGen, 500);
+            animateNumber(document.getElementById('kpi-assets'), regionInfo.assets, 500);
+            
+            if (regionInfo.capacity > 0) {
+                const totalCap = regionInfo.capacity;
+                const coalPct = ((regionInfo.coal / totalCap) * 100).toFixed(1);
+                const gasPct = ((regionInfo.gas / totalCap) * 100).toFixed(1);
+                const solarPct = ((regionInfo.solar / totalCap) * 100).toFixed(1);
+                
+                document.getElementById('cap-coal-label').textContent = `煤电${regionInfo.coal}万kW`;
+                document.getElementById('cap-coal-pct').textContent = coalPct + '%';
+                document.getElementById('cap-gas-label').textContent = `燃机${regionInfo.gas}万kW`;
+                document.getElementById('cap-gas-pct').textContent = gasPct + '%';
+                document.getElementById('cap-solar-label').textContent = `光伏${regionInfo.solar}万kW`;
+                document.getElementById('cap-solar-pct').textContent = solarPct + '%';
+                
+                const totalAssets = regionInfo.assets;
+                const coalAssetPct = ((regionInfo.coal * 0.358) / totalAssets * 100).toFixed(1);
+                const gasAssetPct = ((regionInfo.gas * 0.667) / totalAssets * 100).toFixed(1);
+                const solarAssetPct = ((regionInfo.solar * 0.726) / totalAssets * 100).toFixed(1);
+                
+                document.getElementById('asset-coal-label').textContent = `煤电${(regionInfo.coal * 0.358).toFixed(1)}亿`;
+                document.getElementById('asset-coal-pct').textContent = coalAssetPct + '%';
+                document.getElementById('asset-gas-label').textContent = `燃机${(regionInfo.gas * 0.667).toFixed(1)}亿`;
+                document.getElementById('asset-gas-pct').textContent = gasAssetPct + '%';
+                document.getElementById('asset-solar-label').textContent = `光伏${(regionInfo.solar * 0.726).toFixed(2)}亿`;
+                document.getElementById('asset-solar-pct').textContent = solarAssetPct + '%';
+            }
+            
+            updateMapHighlight(region);
+            
+            if (currentPage === 'home') {
+                initHomeCharts();
+            }
+        }
+        
+        // 更新地图高亮
+        function updateMapHighlight(region) {
+            if (charts.map && mapLoaded) {
+                const highlightCities = {
+                    'all': ['广州市', '深圳市', '东莞市', '佛山市', '珠海市', '中山市', '江门市'],
+                    'guangzhou': ['广州市'],
+                    'dongguan': ['东莞市'],
+                    'yangjiang': ['阳江市'],
+                    'zhuhai': ['珠海市'],
+                    'foshan': ['佛山市']
+                };
+                
+                charts.map.setOption({
+                    series: [{
+                        itemStyle: {
+                            areaColor: function(params) {
+                                const city = params.name;
+                                const cities = highlightCities[region] || [];
+                                if (cities.includes(city)) {
+                                    return new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                                        { offset: 0, color: 'rgba(0, 200, 255, 0.6)' },
+                                        { offset: 1, color: 'rgba(0, 150, 200, 0.4)' }
+                                    ]);
+                                }
+                                return 'rgba(0, 80, 120, 0.3)';
+                            }
+                        }
+                    }]
+                });
+            }
+        }
+        
+        // 全屏切换
+        function toggleFullscreen() {
+            if (!document.fullscreenElement) {
+                document.documentElement.requestFullscreen?.();
+            } else {
+                document.exitFullscreen?.();
+            }
+        }
+        
+        // 更新时间显示
+        function updateTime() {
+            const now = new Date();
+            const timeStr = now.toLocaleTimeString('zh-CN', { hour12: false });
+            const dateStr = now.toLocaleDateString('zh-CN', { weekday: 'long', month: 'long', day: 'numeric' });
+            
+            document.getElementById('current-time').textContent = timeStr;
+            document.getElementById('current-date').textContent = dateStr;
+            document.getElementById('last-update').textContent = timeStr;
+        }
+        
+        // 初始化地图（3D立体效果）
+        function initMap() {
+            const mapChart = echarts.init(document.getElementById('chart-map'));
+            
+            fetch('https://geo.datav.aliyun.com/areas_v3/bound/440000_full.json')
+                .then(r => r.json())
+                .then(geoJson => {
+                    echarts.registerMap('guangdong', geoJson);
+                    mapLoaded = true;
+                    renderMapGeo(mapChart, geoJson);
+                })
+                .catch(err => {
+                    console.warn('GeoJSON加载失败，使用散点图替代', err);
+                    mapLoaded = false;
+                    renderMapScatter(mapChart);
+                });
+            
+            charts.map = mapChart;
+        }
+        
+        // Geo地图渲染（3D立体效果）
+        function renderMapGeo(chart, geoJson) {
+            const guangdongCenter = [113.2, 23.1];
+            
+            const option = {
+                tooltip: {
+                    trigger: 'item',
+                    formatter: function(params) {
+                        if (params.seriesType === 'scatter') {
+                            return `${params.data.name}<br/>装机: ${params.data.value[2]}万kW<br/>类型: ${params.data.type}`;
+                        }
+                        if (params.seriesType === 'effectScatter') {
+                            return `${params.data.name}<br/>运行中`;
+                        }
+                        return params.name;
+                    }
+                },
+                visualMap: {
+                    show: false,
+                    min: 0,
+                    max: 1,
+                    inRange: {
+                        color: ['#0d2137', '#1a4a6e']
+                    }
+                },
+                geo: {
+                    map: 'guangdong',
+                    roam: false,
+                    zoom: 1.2,
+                    center: guangdongCenter,
+                    itemStyle: {
+                        areaColor: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                            { offset: 0, color: 'rgba(0, 150, 200, 0.5)' },
+                            { offset: 1, color: 'rgba(0, 80, 120, 0.3)' }
+                        ]),
+                        borderColor: '#00c8ff',
+                        borderWidth: 2,
+                        shadowBlur: 25,
+                        shadowColor: 'rgba(0, 200, 255, 0.9)',
+                        shadowOffsetY: 10
+                    },
+                    emphasis: {
+                        itemStyle: {
+                            areaColor: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                                { offset: 0, color: 'rgba(0, 200, 255, 0.8)' },
+                                { offset: 1, color: 'rgba(0, 150, 200, 0.6)' }
+                            ]),
+                            borderColor: '#FF6B35',
+                            borderWidth: 2,
+                            shadowBlur: 30,
+                            shadowColor: 'rgba(255, 107, 53, 0.7)'
+                        },
+                        label: { show: false }
+                    },
+                    label: {
+                        show: true,
+                        color: '#fff',
+                        fontSize: 10
+                    }
+                },
+                series: [
+                    {
+                        name: '大湾区城市',
+                        type: 'map',
+                        map: 'guangdong',
+                        roam: false,
+                        zoom: 1.2,
+                        center: guangdongCenter,
+                        selectedMode: false,
+                        data: (function() {
+                            const bayAreaCities = ['广州市', '深圳市', '东莞市', '佛山市', '珠海市', '中山市', '江门市'];
+                            const allCities = geoJson.features.map(f => f.properties.name);
+                            return allCities.map(name => ({
+                                name: name,
+                                value: bayAreaCities.includes(name) ? 1 : 0,
+                                itemStyle: {
+                                    areaColor: bayAreaCities.includes(name) ? '#1a4a6e' : '#0d2137',
+                                    borderColor: '#00c8ff',
+                                    borderWidth: 1
+                                }
+                            }));
+                        })(),
+                        itemStyle: {
+                            areaColor: '#0d2137',
+                            borderColor: '#00c8ff',
+                            borderWidth: 1,
+                            shadowBlur: 10,
+                            shadowColor: 'rgba(0, 200, 255, 0.3)'
+                        },
+                        emphasis: {
+                            itemStyle: {
+                                areaColor: 'rgba(0, 200, 255, 0.7)',
+                                borderColor: '#FF6B35',
+                                borderWidth: 2
+                            }
+                        },
+                        label: {
+                            show: true,
+                            color: '#fff',
+                            fontSize: 10
+                        }
+                    },
+                    {
+                        type: 'scatter',
+                        coordinateSystem: 'geo',
+                        data: [
+                            { name: '广州华润热电', value: [113.55, 22.78, 60], type: '煤电' },
+                            { name: '华润珠江热电', value: [113.50, 22.72, 10.2], type: '燃机' },
+                            { name: '东莞光伏', value: [113.75, 23.02, 5.3], type: '光伏' },
+                            { name: '阳江海上风电', value: [112.15, 21.55, 50], type: '海上风电(在建)' },
+                            { name: '南沙黄阁风电', value: [113.55, 22.80, 1], type: '风电' },
+                            { name: '龙穴岛光伏', value: [113.62, 22.70, 0.53], type: '光伏(规划)' }
+                        ],
+                        symbolSize: function(val) {
+                            const capacity = val[2];
+                            if (capacity >= 50) return 18;
+                            if (capacity >= 10) return 14;
+                            return 10;
+                        },
+                        itemStyle: {
+                            color: function(params) {
+                                const type = params.data.type;
+                                if (type.includes('煤')) return '#FF6B35';
+                                if (type.includes('燃机')) return '#00B4FF';
+                                if (type.includes('光伏')) return '#FFB800';
+                                if (type.includes('风电') && type.includes('海')) return '#2ED573';
+                                if (type.includes('风电')) return '#ffffff';
+                                return '#888888';
+                            },
+                            shadowBlur: 15,
+                            shadowColor: 'rgba(0, 200, 255, 0.6)'
+                        },
+                        label: {
+                            show: true,
+                            position: 'right',
+                            formatter: '{b}',
+                            fontSize: 9,
+                            color: '#fff',
+                            backgroundColor: 'rgba(0, 0, 0, 0.5)',
+                            padding: [2, 4],
+                            borderRadius: 2
+                        }
+                    },
+                    {
+                        type: 'effectScatter',
+                        coordinateSystem: 'geo',
+                        data: [
+                            { name: '广州华润热电', value: [113.55, 22.78] },
+                            { name: '华润珠江热电', value: [113.50, 22.72] }
+                        ],
+                        symbolSize: 10,
+                        showEffectOn: 'render',
+                        rippleEffect: {
+                            brushType: 'stroke',
+                            scale: 5
+                        },
+                        itemStyle: {
+                            color: '#00ffc8',
+                            shadowBlur: 15,
+                            shadowColor: '#00ffc8'
+                        },
+                        label: {
+                            show: true,
+                            position: 'bottom',
+                            formatter: '{b}',
+                            fontSize: 9,
+                            color: '#00ffc8'
+                        }
+                    }
+                ]
+            };
+            
+            chart.setOption(option);
+            
+            chart.on('click', function(params) {
+                if (params.componentType === 'geo' || params.seriesType === 'map') {
+                    const cityName = params.name;
+                    if (cityPopupData[cityName]) {
+                        showCityPopup(cityName);
+                    }
+                }
+                if (params.seriesType === 'scatter' || params.seriesType === 'effectScatter') {
+                    const plantCity = {
+                        '广州华润热电': '广州市',
+                        '华润珠江热电': '广州市',
+                        '东莞光伏': '东莞市',
+                        '阳江海上风电': '阳江市',
+                        '南沙黄阁风电': '广州市',
+                        '龙穴岛光伏': '广州市'
+                    };
+                    const city = plantCity[params.name];
+                    if (city && cityPopupData[city]) {
+                        showCityPopup(city);
+                    }
+                }
+            });
+        }
+        
+        // 散点图fallback
+        function renderMapScatter(chart) {
+            const option = {
+                tooltip: {
+                    trigger: 'item',
+                    formatter: function(params) {
+                        return `${params.data.name}<br/>装机: ${params.data.value[1]}万kW`;
+                    }
+                },
+                grid: {
+                    left: '5%',
+                    right: '5%',
+                    top: '10%',
+                    bottom: '10%',
+                    containLabel: true
+                },
+                xAxis: {
+                    type: 'category',
+                    data: ['广州', '东莞', '阳江', '珠海', '佛山'],
+                    axisLine: { lineStyle: { color: '#1e3a5f' } },
+                    axisLabel: { color: '#9ca3af' }
+                },
+                yAxis: {
+                    type: 'value',
+                    name: '万kW',
+                    axisLine: { lineStyle: { color: '#1e3a5f' } },
+                    splitLine: { lineStyle: { color: '#1e3a5f' } },
+                    axisLabel: { color: '#9ca3af' }
+                },
+                series: [{
+                    type: 'bar',
+                    data: [
+                        { value: 60, itemStyle: { color: '#FF6B35' } },
+                        { value: 10.2, itemStyle: { color: '#00B4FF' } },
+                        { value: 55.83, itemStyle: { color: '#2ED573' } },
+                        { value: 0, itemStyle: { color: '#888888' } },
+                        { value: 0, itemStyle: { color: '#888888' } }
+                    ],
+                    barWidth: '50%',
+                    itemStyle: { borderRadius: [4, 4, 0, 0] },
+                    label: {
+                        show: true,
+                        position: 'top',
+                        color: '#00ffc8',
+                        fontSize: 10
+                    }
+                }]
+            };
+            
+            chart.setOption(option);
+        }
+        
+        // 初始化首页图表
+        function initHomeCharts() {
+            if (!charts.genRegion) {
+                charts.genRegion = echarts.init(document.getElementById('chart-gen-region'));
+            }
+            charts.genRegion.setOption({
+                tooltip: { trigger: 'axis' },
+                grid: { left: '3%', right: '3%', bottom: '3%', top: '5%', containLabel: true },
+                xAxis: {
+                    type: 'category',
+                    data: data.regions,
+                    axisLine: { lineStyle: { color: '#1e3a5f' } },
+                    axisLabel: { color: '#9ca3af', fontSize: 9 }
+                },
+                yAxis: {
+                    type: 'value',
+                    axisLine: { lineStyle: { color: '#1e3a5f' } },
+                    splitLine: { lineStyle: { color: '#1e3a5f' } },
+                    axisLabel: { color: '#9ca3af', fontSize: 9 }
+                },
+                series: [{
+                    type: 'bar',
+                    data: data.regionCapacity.map((val, idx) => ({
+                        value: val,
+                        itemStyle: {
+                            color: idx === 0 ? '#FF6B35' : idx === 1 ? '#00B4FF' : idx === 2 ? '#2ED573' : '#666'
+                        }
+                    })),
+                    barWidth: '50%'
+                }]
+            });
+            
+            if (!charts.realtimePower) {
+                charts.realtimePower = echarts.init(document.getElementById('chart-realtime-power'));
+            }
+            
+            const timeData = timeDimensionData[currentTime];
+            charts.realtimePower.setOption({
+                tooltip: { trigger: 'axis' },
+                grid: { left: '3%', right: '3%', bottom: '3%', top: '5%', containLabel: true },
+                xAxis: {
+                    type: 'category',
+                    data: timeData.powerLabels,
+                    axisLine: { lineStyle: { color: '#1e3a5f' } },
+                    axisLabel: { color: '#9ca3af', fontSize: 8, interval: Math.floor(timeData.powerLabels.length / 6) }
+                },
+                yAxis: {
+                    type: 'value',
+                    axisLine: { lineStyle: { color: '#1e3a5f' } },
+                    splitLine: { lineStyle: { color: '#1e3a5f' } },
+                    axisLabel: { color: '#9ca3af', fontSize: 9 }
+                },
+                series: [{
+                    type: 'line',
+                    data: timeData.powerData,
+                    smooth: true,
+                    lineStyle: { color: '#00ffc8', width: 2 },
+                    areaStyle: {
+                        color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                            { offset: 0, color: 'rgba(0, 255, 200, 0.3)' },
+                            { offset: 1, color: 'rgba(0, 255, 200, 0)' }
+                        ])
+                    }
+                }]
+            });
+            
+            if (!charts.capacity) {
+                charts.capacity = echarts.init(document.getElementById('chart-capacity'));
+            }
+            const regionInfo = regionData[currentRegion];
+            const totalCap = regionInfo.capacity || 1;
+            charts.capacity.setOption({
+                tooltip: { trigger: 'item' },
+                series: [{
+                    type: 'pie',
+                    radius: ['35%', '60%'],
+                    center: ['50%', '45%'],
+                    itemStyle: { borderRadius: 4, borderColor: '#0a1628', borderWidth: 2 },
+                    label: { show: false },
+                    data: [
+                        { value: regionInfo.coal, name: '煤电', itemStyle: { color: '#FF6B35' } },
+                        { value: regionInfo.gas, name: '燃机', itemStyle: { color: '#00B4FF' } },
+                        { value: regionInfo.solar, name: '光伏', itemStyle: { color: '#FFB800' } }
+                    ]
+                }]
+            });
+            
+            if (!charts.assets) {
+                charts.assets = echarts.init(document.getElementById('chart-assets'));
+            }
+            const coalAsset = regionInfo.coal * 0.358;
+            const gasAsset = regionInfo.gas * 0.667;
+            const solarAsset = regionInfo.solar * 0.726;
+            charts.assets.setOption({
+                tooltip: { trigger: 'item' },
+                series: [{
+                    type: 'pie',
+                    radius: ['35%', '60%'],
+                    center: ['50%', '45%'],
+                    itemStyle: { borderRadius: 4, borderColor: '#0a1628', borderWidth: 2 },
+                    label: { show: false },
+                    data: [
+                        { value: coalAsset, name: '煤电', itemStyle: { color: '#FF6B35' } },
+                        { value: gasAsset, name: '燃机', itemStyle: { color: '#00B4FF' } },
+                        { value: solarAsset, name: '光伏', itemStyle: { color: '#FFB800' } }
+                    ]
+                }]
+            });
+            
+            if (!charts.revenueProfit) {
+                charts.revenueProfit = echarts.init(document.getElementById('chart-revenue-profit'));
+            }
+            charts.revenueProfit.setOption({
+                tooltip: { trigger: 'axis' },
+                legend: { data: ['营收', '利润'], textStyle: { color: '#9ca3af' }, top: 0 },
+                grid: { left: '3%', right: '3%', bottom: '3%', top: '20%', containLabel: true },
+                xAxis: {
+                    type: 'category',
+                    data: data.yearLabels,
+                    axisLine: { lineStyle: { color: '#1e3a5f' } },
+                    axisLabel: { color: '#9ca3af' }
+                },
+                yAxis: {
+                    type: 'value',
+                    name: '亿元',
+                    axisLine: { lineStyle: { color: '#1e3a5f' } },
+                    splitLine: { lineStyle: { color: '#1e3a5f' } },
+                    axisLabel: { color: '#9ca3af' }
+                },
+                series: [
+                    {
+                        name: '营收',
+                        type: 'bar',
+                        data: data.revenue,
+                        itemStyle: { color: '#00B4FF', borderRadius: [4, 4, 0, 0] }
+                    },
+                    {
+                        name: '利润',
+                        type: 'line',
+                        yAxisIndex: 0,
+                        data: data.profit,
+                        lineStyle: { color: '#FF6B35', width: 2 },
+                        symbol: 'circle',
+                        symbolSize: 6
+                    }
+                ]
+            });
+        }
+        
+        // 初始化各页面图表
+        function initPageCharts(page) {
+            switch(page) {
+                case 'home':
+                    initHomeCharts();
+                    if (!mapLoaded) initMap();
+                    break;
+                case 'finance':
+                    initFinanceCharts();
+                    break;
+                case 'production':
+                    initProductionCharts();
+                    break;
+                case 'thermal':
+                    initThermalCharts();
+                    break;
+                case 'renewable':
+                    initRenewableCharts();
+                    break;
+                case 'energy':
+                    initEnergyCharts();
+                    break;
+                case 'vpp':
+                    initVPPCharts();
+                    break;
+                case 'trading':
+                    initTradingCharts();
+                    break;
+                case 'carbon':
+                    initCarbonCharts();
+                    break;
+                case 'safety':
+                    initSafetyCharts();
+                    break;
+            }
+        }
+        
+        // 业财一体图表
+        function initFinanceCharts() {
+            if (!charts.financeTrend) {
+                charts.financeTrend = echarts.init(document.getElementById('chart-finance-trend'));
+            }
+            charts.financeTrend.setOption({
+                tooltip: { trigger: 'axis' },
+                legend: { data: ['营收', '利润'], textStyle: { color: '#9ca3af' }, top: 0 },
+                grid: { left: '3%', right: '4%', bottom: '3%', top: '15%', containLabel: true },
+                xAxis: {
+                    type: 'category',
+                    data: data.yearLabels,
+                    axisLine: { lineStyle: { color: '#1e3a5f' } },
+                    axisLabel: { color: '#9ca3af' }
+                },
+                yAxis: [
+                    { type: 'value', name: '亿元', axisLine: { lineStyle: { color: '#1e3a5f' } }, splitLine: { lineStyle: { color: '#1e3a5f' } }, axisLabel: { color: '#9ca3af' } }
+                ],
+                series: [
+                    { name: '营收', type: 'bar', data: data.revenue, itemStyle: { color: '#00B4FF', borderRadius: [4, 4, 0, 0] } },
+                    { name: '利润', type: 'line', yAxisIndex: 0, data: data.profit, lineStyle: { color: '#FF6B35', width: 2 }, symbol: 'circle' }
+                ]
+            });
+            
+            if (!charts.financeBalance) {
+                charts.financeBalance = echarts.init(document.getElementById('chart-finance-balance'));
+            }
+            charts.financeBalance.setOption({
+                tooltip: { trigger: 'item' },
+                series: [{
+                    type: 'pie',
+                    radius: ['30%', '60%'],
+                    center: ['50%', '50%'],
+                    itemStyle: { borderRadius: 4, borderColor: '#0a1628', borderWidth: 2 },
+                    data: [
+                        { value: 65, name: '固定资产', itemStyle: { color: '#00B4FF' } },
+                        { value: 20, name: '流动资产', itemStyle: { color: '#FFB800' } },
+                        { value: 15, name: '无形资产', itemStyle: { color: '#2ED573' } }
+                    ]
+                }]
+            });
+            
+            if (!charts.financeCashflow) {
+                charts.financeCashflow = echarts.init(document.getElementById('chart-finance-cashflow'));
+            }
+            charts.financeCashflow.setOption({
+                tooltip: { trigger: 'axis' },
+                grid: { left: '10%', right: '5%', bottom: '10%', top: '10%' },
+                xAxis: { type: 'category', data: data.yearLabels, axisLine: { lineStyle: { color: '#1e3a5f' } }, axisLabel: { color: '#9ca3af' } },
+                yAxis: { type: 'value', name: '亿元', axisLine: { lineStyle: { color: '#1e3a5f' } }, splitLine: { lineStyle: { color: '#1e3a5f' } }, axisLabel: { color: '#9ca3af' } },
+                series: [{
+                    type: 'bar',
+                    data: [3.2, 2.8, 3.5, 2.9, 3.1, 2.7].map(v => ({ value: v, itemStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: '#00ffc8' }, { offset: 1, color: '#00B4FF' }]) } })),
+                    barWidth: '50%'
+                }]
+            });
+            
+            if (!charts.finance145) {
+                charts.finance145 = echarts.init(document.getElementById('chart-finance-145'));
+            }
+            charts.finance145.setOption({
+                tooltip: { trigger: 'axis' },
+                grid: { left: '10%', right: '10%', bottom: '10%', top: '10%' },
+                xAxis: { type: 'category', data: ['总资产', '营收', '利润', 'ROIC'], axisLine: { lineStyle: { color: '#1e3a5f' } }, axisLabel: { color: '#9ca3af' } },
+                yAxis: { type: 'value', axisLine: { lineStyle: { color: '#1e3a5f' } }, splitLine: { lineStyle: { color: '#1e3a5f' } }, axisLabel: { color: '#9ca3af', formatter: '{value}%' } },
+                series: [{
+                    type: 'bar',
+                    data: [76.06, 112.74, 105.45, 120.7].map(v => ({ value: v, itemStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: '#00ffc8' }, { offset: 1, color: '#00B4FF' }]) } })),
+                    barWidth: '50%'
+                }]
+            });
+        }
+        
+        // 生产经营图表
+        function initProductionCharts() {
+            if (!charts.prodTrend) {
+                charts.prodTrend = echarts.init(document.getElementById('chart-prod-trend'));
+            }
+            charts.prodTrend.setOption({
+                tooltip: { trigger: 'axis' },
+                legend: { data: ['本年', '去年'], textStyle: { color: '#9ca3af' }, top: 0 },
+                grid: { left: '3%', right: '4%', bottom: '3%', top: '15%', containLabel: true },
+                xAxis: { type: 'category', data: ['1月', '2月', '3月', '4月', '5月', '6月'], axisLine: { lineStyle: { color: '#1e3a5f' } }, axisLabel: { color: '#9ca3af' } },
+                yAxis: { type: 'value', axisLine: { lineStyle: { color: '#1e3a5f' } }, splitLine: { lineStyle: { color: '#1e3a5f' } }, axisLabel: { color: '#9ca3af' } },
+                series: [
+                    { name: '本年', type: 'line', smooth: true, data: [165000, 178000, 185000, 192000, 201000, 215000], lineStyle: { color: '#00c8ff', width: 2 }, areaStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: 'rgba(0,200,255,0.3)' }, { offset: 1, color: 'rgba(0,200,255,0)' }]) } },
+                    { name: '去年', type: 'line', smooth: true, data: [145000, 152000, 160000, 168000, 175000, 185000], lineStyle: { color: '#6b7280', width: 2, type: 'dashed' } }
+                ]
+            });
+            
+            if (!charts.prodLoad) {
+                charts.prodLoad = echarts.init(document.getElementById('chart-prod-load'));
+            }
+            charts.prodLoad.setOption({
+                tooltip: { trigger: 'axis' },
+                legend: { data: ['月负荷率', '年负荷率'], textStyle: { color: '#9ca3af' }, top: 0 },
+                grid: { left: '3%', right: '4%', bottom: '3%', top: '15%', containLabel: true },
+                xAxis: { type: 'category', data: ['1月', '2月', '3月', '4月', '5月', '6月'], axisLine: { lineStyle: { color: '#1e3a5f' } }, axisLabel: { color: '#9ca3af' } },
+                yAxis: { type: 'value', max: 100, axisLine: { lineStyle: { color: '#1e3a5f' } }, splitLine: { lineStyle: { color: '#1e3a5f' } }, axisLabel: { color: '#9ca3af', formatter: '{value}%' } },
+                series: [
+                    { name: '月负荷率', type: 'bar', data: [58, 60, 62, 59, 61, 61.5], itemStyle: { color: '#00c8ff', borderRadius: [4, 4, 0, 0] } },
+                    { name: '年负荷率', type: 'line', data: [58, 59, 60, 60.3, 60.7, 61.5], lineStyle: { color: '#00ffc8', width: 2 }, symbol: 'circle' }
+                ]
+            });
+            
+            if (!charts.prodUtil) {
+                charts.prodUtil = echarts.init(document.getElementById('chart-prod-util'));
+            }
+            charts.prodUtil.setOption({
+                tooltip: { trigger: 'axis' },
+                grid: { left: '15%', right: '10%', top: '10%', bottom: '15%' },
+                xAxis: { type: 'category', data: ['月累计', '年累计'], axisLine: { lineStyle: { color: '#1e3a5f' } }, axisLabel: { color: '#9ca3af' } },
+                yAxis: { type: 'value', name: '小时', axisLine: { lineStyle: { color: '#1e3a5f' } }, splitLine: { lineStyle: { color: '#1e3a5f' } }, axisLabel: { color: '#9ca3af' } },
+                series: [{
+                    type: 'bar',
+                    data: [
+                        { value: 229.9, itemStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: '#00ffc8' }, { offset: 1, color: '#00c8ff' }]) } },
+                        { value: 1351.7, itemStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: '#00ffc8' }, { offset: 1, color: '#00c8ff' }]) } }
+                    ],
+                    barWidth: '50%',
+                    label: { show: true, position: 'top', color: '#00ffc8' }
+                }]
+            });
+        }
+        
+        // 火电图表
+        function initThermalCharts() {
+            if (!charts.thermalStatus) {
+                charts.thermalStatus = echarts.init(document.getElementById('chart-thermal-status'));
+            }
+            charts.thermalStatus.setOption({
+                tooltip: { trigger: 'axis' },
+                legend: { data: ['1号机组', '2号机组'], textStyle: { color: '#9ca3af' }, top: 0 },
+                grid: { left: '3%', right: '4%', bottom: '3%', top: '15%', containLabel: true },
+                xAxis: { type: 'category', data: ['1月', '2月', '3月', '4月', '5月', '6月'], axisLine: { lineStyle: { color: '#1e3a5f' } }, axisLabel: { color: '#9ca3af' } },
+                yAxis: { type: 'value', max: 100, axisLine: { lineStyle: { color: '#1e3a5f' } }, splitLine: { lineStyle: { color: '#1e3a5f' } }, axisLabel: { color: '#9ca3af', formatter: '{value}%' } },
+                series: [
+                    { name: '1号机组', type: 'line', smooth: true, data: [62, 65, 68, 64, 66, 65], lineStyle: { color: '#FF6B35', width: 2 }, areaStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: 'rgba(255,107,53,0.3)' }, { offset: 1, color: 'rgba(255,107,53,0)' }]) } },
+                    { name: '2号机组', type: 'line', smooth: true, data: [60, 62, 65, 66, 64, 66], lineStyle: { color: '#00B4FF', width: 2 }, areaStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: 'rgba(0,180,255,0.3)' }, { offset: 1, color: 'rgba(0,180,255,0)' }]) } }
+                ]
+            });
+            
+            if (!charts.thermalGas) {
+                charts.thermalGas = echarts.init(document.getElementById('chart-thermal-gas'));
+            }
+            charts.thermalGas.setOption({
+                tooltip: { trigger: 'axis' },
+                grid: { left: '3%', right: '4%', bottom: '10%', top: '10%' },
+                xAxis: { type: 'category', data: ['1月', '2月', '3月', '4月', '5月', '6月'], axisLine: { lineStyle: { color: '#1e3a5f' } }, axisLabel: { color: '#9ca3af' } },
+                yAxis: { type: 'value', name: '万kWh', axisLine: { lineStyle: { color: '#1e3a5f' } }, splitLine: { lineStyle: { color: '#1e3a5f' } }, axisLabel: { color: '#9ca3af' } },
+                series: [{
+                    type: 'bar',
+                    data: [450, 480, 520, 490, 510, 535].map(v => ({ value: v, itemStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: '#00ffc8' }, { offset: 1, color: '#00B4FF' }]) } })),
+                    barWidth: '50%'
+                }]
+            });
+        }
+        
+        // 新能源图表
+        function initRenewableCharts() {
+            if (!charts.renewGen) {
+                charts.renewGen = echarts.init(document.getElementById('chart-renew-gen'));
+            }
+            charts.renewGen.setOption({
+                tooltip: { trigger: 'axis' },
+                legend: { data: ['光伏', '风电'], textStyle: { color: '#9ca3af' }, top: 0 },
+                grid: { left: '3%', right: '4%', bottom: '3%', top: '15%', containLabel: true },
+                xAxis: { type: 'category', data: ['1月', '2月', '3月', '4月', '5月', '6月'], axisLine: { lineStyle: { color: '#1e3a5f' } }, axisLabel: { color: '#9ca3af' } },
+                yAxis: { type: 'value', axisLine: { lineStyle: { color: '#1e3a5f' } }, splitLine: { lineStyle: { color: '#1e3a5f' } }, axisLabel: { color: '#9ca3af' } },
+                series: [
+                    { name: '光伏', type: 'bar', data: [28, 32, 45, 58, 68, 72], itemStyle: { color: '#FFB800', borderRadius: [4, 4, 0, 0] } },
+                    { name: '风电', type: 'bar', data: [12, 15, 18, 22, 25, 28], itemStyle: { color: '#00B4FF', borderRadius: [4, 4, 0, 0] } }
+                ]
+            });
+            
+            if (!charts.renewRatio) {
+                charts.renewRatio = echarts.init(document.getElementById('chart-renew-ratio'));
+            }
+            charts.renewRatio.setOption({
+                tooltip: { trigger: 'axis' },
+                grid: { left: '3%', right: '4%', bottom: '3%', top: '10%', containLabel: true },
+                xAxis: { type: 'category', data: ['2020', '2021', '2022', '2023', '2024', '2025'], axisLine: { lineStyle: { color: '#1e3a5f' } }, axisLabel: { color: '#9ca3af' } },
+                yAxis: { type: 'value', name: '%', axisLine: { lineStyle: { color: '#1e3a5f' } }, splitLine: { lineStyle: { color: '#1e3a5f' } }, axisLabel: { color: '#9ca3af' } },
+                series: [{
+                    type: 'line',
+                    data: [3.2, 4.5, 5.8, 6.5, 7.2, 8.35],
+                    smooth: true,
+                    lineStyle: { color: '#2ED573', width: 2 },
+                    areaStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: 'rgba(46,213,115,0.3)' }, { offset: 1, color: 'rgba(46,213,115,0)' }]) }
+                }]
+            });
+        }
+        
+        // 综合能源图表
+        function initEnergyCharts() {
+            if (!charts.energyProjects) {
+                charts.energyProjects = echarts.init(document.getElementById('chart-energy-projects'));
+            }
+            charts.energyProjects.setOption({
+                tooltip: { trigger: 'axis' },
+                grid: { left: '3%', right: '4%', bottom: '3%', top: '10%', containLabel: true },
+                xAxis: { type: 'category', data: ['储能', '充电桩', '分布式能源', '供冷', '供热'], axisLine: { lineStyle: { color: '#1e3a5f' } }, axisLabel: { color: '#9ca3af' } },
+                yAxis: { type: 'value', name: '数量', axisLine: { lineStyle: { color: '#1e3a5f' } }, splitLine: { lineStyle: { color: '#1e3a5f' } }, axisLabel: { color: '#9ca3af' } },
+                series: [{
+                    type: 'bar',
+                    data: [13, 256, 8, 4, 47].map(v => ({ value: v, itemStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: '#00ffc8' }, { offset: 1, color: '#00B4FF' }]) } })),
+                    barWidth: '50%'
+                }]
+            });
+            
+            if (!charts.energyStorage) {
+                charts.energyStorage = echarts.init(document.getElementById('chart-energy-storage'));
+            }
+            charts.energyStorage.setOption({
+                tooltip: { trigger: 'item' },
+                series: [{
+                    type: 'pie',
+                    radius: ['30%', '60%'],
+                    center: ['50%', '50%'],
+                    itemStyle: { borderRadius: 4, borderColor: '#0a1628', borderWidth: 2 },
+                    data: [
+                        { value: 9, name: '广州', itemStyle: { color: '#FF6B35' } },
+                        { value: 3, name: '东莞', itemStyle: { color: '#00B4FF' } },
+                        { value: 1, name: '珠海', itemStyle: { color: '#FFB800' } }
+                    ]
+                }]
+            });
+            
+            if (!charts.energyService) {
+                charts.energyService = echarts.init(document.getElementById('chart-energy-service'));
+            }
+            charts.energyService.setOption({
+                tooltip: { trigger: 'item' },
+                series: [{
+                    type: 'pie',
+                    radius: ['30%', '60%'],
+                    center: ['50%', '50%'],
+                    itemStyle: { borderRadius: 4, borderColor: '#0a1628', borderWidth: 2 },
+                    data: [
+                        { value: 35, name: '储能服务', itemStyle: { color: '#FF6B35' } },
+                        { value: 25, name: '充电服务', itemStyle: { color: '#00B4FF' } },
+                        { value: 20, name: '供冷供热', itemStyle: { color: '#FFB800' } },
+                        { value: 20, name: '分布式能源', itemStyle: { color: '#2ED573' } }
+                    ]
+                }]
+            });
+        }
+        
+        // 虚拟电厂图表
+        function initVPPCharts() {
+            if (!charts.vppCapacity) {
+                charts.vppCapacity = echarts.init(document.getElementById('chart-vpp-capacity'));
+            }
+            charts.vppCapacity.setOption({
+                tooltip: { trigger: 'axis' },
+                grid: { left: '3%', right: '4%', bottom: '3%', top: '10%', containLabel: true },
+                xAxis: { type: 'category', data: ['代理用户', '聚合容量', '响应能力', '调峰能力'], axisLine: { lineStyle: { color: '#1e3a5f' } }, axisLabel: { color: '#9ca3af' } },
+                yAxis: { type: 'value', name: 'MW/户', axisLine: { lineStyle: { color: '#1e3a5f' } }, splitLine: { lineStyle: { color: '#1e3a5f' } }, axisLabel: { color: '#9ca3af' } },
+                series: [{
+                    type: 'bar',
+                    data: [555, 938.73, 98.99, 99.95].map(v => ({ value: v, itemStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: '#00ffc8' }, { offset: 1, color: '#00B4FF' }]) } })),
+                    barWidth: '50%'
+                }]
+            });
+            
+            if (!charts.vppTrend) {
+                charts.vppTrend = echarts.init(document.getElementById('chart-vpp-trend'));
+            }
+            charts.vppTrend.setOption({
+                tooltip: { trigger: 'axis' },
+                grid: { left: '3%', right: '4%', bottom: '3%', top: '10%', containLabel: true },
+                xAxis: { type: 'category', data: ['1月', '2月', '3月', '4月', '5月', '6月'], axisLine: { lineStyle: { color: '#1e3a5f' } }, axisLabel: { color: '#9ca3af' } },
+                yAxis: { type: 'value', name: '万元', axisLine: { lineStyle: { color: '#1e3a5f' } }, splitLine: { lineStyle: { color: '#1e3a5f' } }, axisLabel: { color: '#9ca3af' } },
+                series: [{
+                    type: 'line',
+                    data: [25, 32, 28, 35, 30, 38.5],
+                    smooth: true,
+                    lineStyle: { color: '#00ffc8', width: 2 },
+                    areaStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: 'rgba(0,255,200,0.3)' }, { offset: 1, color: 'rgba(0,255,200,0)' }]) }
+                }]
+            });
+            
+            if (!charts.vppRegulation) {
+                charts.vppRegulation = echarts.init(document.getElementById('chart-vpp-regulation'));
+            }
+            charts.vppRegulation.setOption({
+                tooltip: { trigger: 'axis' },
+                grid: { left: '3%', right: '4%', bottom: '3%', top: '10%', containLabel: true },
+                xAxis: { type: 'category', data: ['调频', '调峰', '备用', '需求响应'], axisLine: { lineStyle: { color: '#1e3a5f' } }, axisLabel: { color: '#9ca3af' } },
+                yAxis: { type: 'value', name: 'MW', axisLine: { lineStyle: { color: '#1e3a5f' } }, splitLine: { lineStyle: { color: '#1e3a5f' } }, axisLabel: { color: '#9ca3af' } },
+                series: [{
+                    type: 'bar',
+                    data: [45, 99.95, 30, 55].map(v => ({ value: v, itemStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: '#00ffc8' }, { offset: 1, color: '#00B4FF' }]) } })),
+                    barWidth: '50%'
+                }]
+            });
+            
+            if (!charts.vppResource) {
+                charts.vppResource = echarts.init(document.getElementById('chart-vpp-resource'));
+            }
+            charts.vppResource.setOption({
+                tooltip: { trigger: 'item' },
+                series: [{
+                    type: 'pie',
+                    radius: ['30%', '60%'],
+                    center: ['50%', '50%'],
+                    itemStyle: { borderRadius: 4, borderColor: '#0a1628', borderWidth: 2 },
+                    data: [
+                        { value: 60, name: '工商业用户', itemStyle: { color: '#FF6B35' } },
+                        { value: 25, name: '储能资源', itemStyle: { color: '#00B4FF' } },
+                        { value: 15, name: '分布式电源', itemStyle: { color: '#FFB800' } }
+                    ]
+                }]
+            });
+        }
+        
+        // 电力交易图表
+        function initTradingCharts() {
+            if (!charts.tradingRegion) {
+                charts.tradingRegion = echarts.init(document.getElementById('chart-trading-region'));
+            }
+            charts.tradingRegion.setOption({
+                tooltip: { trigger: 'item' },
+                series: [{
+                    type: 'pie',
+                    radius: ['30%', '60%'],
+                    center: ['50%', '50%'],
+                    itemStyle: { borderRadius: 4, borderColor: '#0a1628', borderWidth: 2 },
+                    data: [
+                        { value: 8.5, name: '广州', itemStyle: { color: '#FF6B35' } },
+                        { value: 4.2, name: '东莞', itemStyle: { color: '#00B4FF' } },
+                        { value: 3.1, name: '佛山', itemStyle: { color: '#FFB800' } },
+                        { value: 1.8, name: '珠海', itemStyle: { color: '#2ED573' } },
+                        { value: 0.9, name: '其他', itemStyle: { color: '#888888' } }
+                    ]
+                }]
+            });
+            
+            if (!charts.tradingPrice) {
+                charts.tradingPrice = echarts.init(document.getElementById('chart-trading-price'));
+            }
+            charts.tradingPrice.setOption({
+                tooltip: { trigger: 'axis' },
+                grid: { left: '3%', right: '4%', bottom: '3%', top: '10%', containLabel: true },
+                xAxis: { type: 'category', data: ['1月', '2月', '3月', '4月', '5月', '6月'], axisLine: { lineStyle: { color: '#1e3a5f' } }, axisLabel: { color: '#9ca3af' } },
+                yAxis: { type: 'value', name: '元/MWh', axisLine: { lineStyle: { color: '#1e3a5f' } }, splitLine: { lineStyle: { color: '#1e3a5f' } }, axisLabel: { color: '#9ca3af' } },
+                series: [{
+                    type: 'line',
+                    data: [420, 435, 428, 445, 438, 450],
+                    smooth: true,
+                    lineStyle: { color: '#FF6B35', width: 2 },
+                    areaStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: 'rgba(255,107,53,0.3)' }, { offset: 1, color: 'rgba(255,107,53,0)' }]) }
+                }]
+            });
+        }
+        
+        // 碳市场图表
+        function initCarbonCharts() {
+            if (!charts.carbonPrice) {
+                charts.carbonPrice = echarts.init(document.getElementById('chart-carbon-price'));
+            }
+            charts.carbonPrice.setOption({
+                tooltip: { trigger: 'axis' },
+                grid: { left: '3%', right: '4%', bottom: '3%', top: '10%', containLabel: true },
+                xAxis: { type: 'category', data: ['1月', '2月', '3月', '4月', '5月', '6月'], axisLine: { lineStyle: { color: '#1e3a5f' } }, axisLabel: { color: '#9ca3af' } },
+                yAxis: { type: 'value', name: '元/吨', axisLine: { lineStyle: { color: '#1e3a5f' } }, splitLine: { lineStyle: { color: '#1e3a5f' } }, axisLabel: { color: '#9ca3af' } },
+                series: [{
+                    type: 'line',
+                    data: [72, 75, 78, 76, 80, 78.5],
+                    smooth: true,
+                    lineStyle: { color: '#2ED573', width: 2 },
+                    areaStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: 'rgba(46,213,115,0.3)' }, { offset: 1, color: 'rgba(46,213,115,0)' }]) }
+                }]
+            });
+            
+            if (!charts.carbonHeat) {
+                charts.carbonHeat = echarts.init(document.getElementById('chart-carbon-heat'));
+            }
+            charts.carbonHeat.setOption({
+                tooltip: { trigger: 'axis' },
+                grid: { left: '3%', right: '4%', bottom: '3%', top: '10%', containLabel: true },
+                xAxis: { type: 'category', data: ['1月', '2月', '3月', '4月', '5月', '6月'], axisLine: { lineStyle: { color: '#1e3a5f' } }, axisLabel: { color: '#9ca3af' } },
+                yAxis: { type: 'value', name: '万吉焦', axisLine: { lineStyle: { color: '#1e3a5f' } }, splitLine: { lineStyle: { color: '#1e3a5f' } }, axisLabel: { color: '#9ca3af' } },
+                series: [{
+                    type: 'bar',
+                    data: [8.5, 7.2, 6.8, 5.5, 4.2, 3.8].map(v => ({ value: v, itemStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: '#00ffc8' }, { offset: 1, color: '#00B4FF' }]) } })),
+                    barWidth: '50%'
+                }]
+            });
+            
+            if (!charts.carbonReduction) {
+                charts.carbonReduction = echarts.init(document.getElementById('chart-carbon-reduction'));
+            }
+            charts.carbonReduction.setOption({
+                tooltip: { trigger: 'axis' },
+                grid: { left: '3%', right: '4%', bottom: '3%', top: '10%', containLabel: true },
+                xAxis: { type: 'category', data: ['2020', '2021', '2022', '2023', '2024', '2025'], axisLine: { lineStyle: { color: '#1e3a5f' } }, axisLabel: { color: '#9ca3af' } },
+                yAxis: { type: 'value', name: '万吨', axisLine: { lineStyle: { color: '#1e3a5f' } }, splitLine: { lineStyle: { color: '#1e3a5f' } }, axisLabel: { color: '#9ca3af' } },
+                series: [{
+                    type: 'bar',
+                    data: [85, 82, 78, 75, 72, 68].map(v => ({ value: v, itemStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: '#00ffc8' }, { offset: 1, color: '#00B4FF' }]) } })),
+                    barWidth: '50%'
+                }]
+            });
+        }
+        
+        // 安全管理图表
+        function initSafetyCharts() {
+            if (!charts.safetyHidden) {
+                charts.safetyHidden = echarts.init(document.getElementById('chart-safety-hidden'));
+            }
+            charts.safetyHidden.setOption({
+                tooltip: { trigger: 'item' },
+                series: [{
+                    type: 'pie',
+                    radius: ['30%', '60%'],
+                    center: ['50%', '50%'],
+                    itemStyle: { borderRadius: 4, borderColor: '#0a1628', borderWidth: 2 },
+                    data: [
+                        { value: 45, name: '设备隐患', itemStyle: { color: '#FF6B35' } },
+                        { value: 35, name: '环境隐患', itemStyle: { color: '#FFB800' } },
+                        { value: 25, name: '操作隐患', itemStyle: { color: '#00B4FF' } },
+                        { value: 15, name: '管理隐患', itemStyle: { color: '#888888' } },
+                        { value: 111, name: '其他', itemStyle: { color: '#2ED573' } }
+                    ]
+                }]
+            });
+        }
+        
+        // 初始化
+        window.addEventListener('load', function() {
+            updateTime();
+            setInterval(updateTime, 1000);
+            initMap();
+            initHomeCharts();
+            
+            // 安全运行天数动态增长
+            let safeDays = 1234;
+            setInterval(function() {
+                safeDays++;
+                const safeDaysEl = document.getElementById('safe-days');
+                const safeDaysHomeEl = document.getElementById('safe-days-home');
+                if (safeDaysEl) safeDaysEl.textContent = safeDays.toLocaleString();
+                if (safeDaysHomeEl) safeDaysHomeEl.textContent = safeDays.toLocaleString();
+            }, 86400000); // 每天增加1
+        });
+        
+        // 窗口大小改变时重新渲染图表
+        window.addEventListener('resize', function() {
+            Object.values(charts).forEach(function(chart) {
+                if (chart && chart.resize) {
+                    chart.resize();
+                }
+            });
+        });
+        
+        // ESC退出全屏
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape' && document.fullscreenElement) {
+                document.exitFullscreen();
+            }
+        });
+    </script>
+</body>
+</html>
